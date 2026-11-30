@@ -1,0 +1,6 @@
+{
+  "name": "YieldLedger — Singapore Bank Interest Calculator",
+  "description": "Compare savings interest rates, tiered payouts, and optimal balance splits across OCBC 360, DBS Multiplier, and UOB One accounts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,1046 @@
+export type BankId = 'ocbc' | 'dbs' | 'uob';
+
+export interface OCBCConfig {
+  baseRatePct: number;
+  tier1Cap: number;
+  tier2Size: number;
+  minSalary: number;
+  minSpend: number;
+  growMinBalance: number;
+  rates: {
+    salary: [number, number];
+    save: [number, number];
+    spend: [number, number];
+    insure: [number, number];
+    invest: [number, number];
+    grow: [number, number];
+  };
+}
+
+export interface DBSConfig {
+  baseRatePct: number;
+  capOneCategory: number;
+  capTwoPlusCategories: number;
+  minTotalTransactions: number;
+  midTotalTransactions: number;
+  highTotalTransactions: number;
+  youngAdultRatePct: number;
+  youngAdultCap: number;
+  grid: {
+    low: [number, number, number];
+    mid: [number, number, number];
+    high: [number, number, number];
+  };
+}
+
+export interface UOBConfig {
+  baseRatePct: number;
+  minSpend: number;
+  minSalary: number;
+  requiredGiroCount: number;
+  tier1Cap: number;
+  tier2Size: number;
+  tier3Size: number;
+  fallBelowFeeMonthly: number;
+  fallBelowThreshold: number;
+  routes: {
+    spendOnly: [number, number, number, number];
+    spendAndGiro: [number, number, number, number];
+    spendAndSalary: [number, number, number, number];
+  };
+}
+
+export interface RateConfig {
+  lastUpdatedLabel: string;
+  ocbc: OCBCConfig;
+  dbs: DBSConfig;
+  uob: UOBConfig;
+}
+
+export const DEFAULT_RATE_CONFIG: RateConfig = {
+  lastUpdatedLabel: 'Synced to latest official rate tables',
+  ocbc: {
+    baseRatePct: 0.05,
+    tier1Cap: 75000,
+    tier2Size: 25000,
+    minSalary: 1800,
+    minSpend: 500,
+    growMinBalance: 250000,
+    rates: {
+      salary: [1.0, 2.0],
+      save: [0.5, 1.1],
+      spend: [0.25, 0.25],
+      insure: [1.0, 2.0],
+      invest: [1.0, 2.0],
+      grow: [1.2, 1.2],
+    },
+  },
+  dbs: {
+    baseRatePct: 0.05,
+    capOneCategory: 50000,
+    capTwoPlusCategories: 100000,
+    minTotalTransactions: 500,
+    midTotalTransactions: 15000,
+    highTotalTransactions: 30000,
+    youngAdultRatePct: 1.5,
+    youngAdultCap: 50000,
+    grid: {
+      low: [1.8, 2.1, 2.4],
+      mid: [1.9, 2.2, 2.5],
+      high: [2.2, 3.0, 4.1],
+    },
+  },
+  uob: {
+    baseRatePct: 0.05,
+    minSpend: 500,
+    minSalary: 1600,
+    requiredGiroCount: 3,
+    tier1Cap: 75000,
+    tier2Size: 50000,
+    tier3Size: 25000,
+    fallBelowFeeMonthly: 5,
+    fallBelowThreshold: 1000,
+    routes: {
+      spendOnly: [0.65, 0.05, 0.05, 0.05],
+      spendAndGiro: [1.0, 2.0, 0.05, 0.05],
+      spendAndSalary: [1.0, 2.5, 3.4, 0.05],
+    },
+  },
+};
+
+const RATE_CONFIG_STORAGE_KEY = 'yieldledger_rate_config_v1';
+
+export function cloneRateConfig(cfg: RateConfig): RateConfig {
+  return JSON.parse(JSON.stringify(cfg)) as RateConfig;
+}
+
+export function loadRateConfig(): RateConfig {
+  try {
+    const raw = window.localStorage.getItem(RATE_CONFIG_STORAGE_KEY);
+    if (!raw) return cloneRateConfig(DEFAULT_RATE_CONFIG);
+    const parsed = JSON.parse(raw) as Partial<RateConfig>;
+    return {
+      lastUpdatedLabel: parsed.lastUpdatedLabel || 'Custom rate configuration',
+      ocbc: {
+        ...DEFAULT_RATE_CONFIG.ocbc,
+        ...parsed.ocbc,
+        rates: {
+          ...DEFAULT_RATE_CONFIG.ocbc.rates,
+          ...(parsed.ocbc?.rates || {}),
+        },
+      },
+      dbs: {
+        ...DEFAULT_RATE_CONFIG.dbs,
+        ...parsed.dbs,
+        grid: {
+          ...DEFAULT_RATE_CONFIG.dbs.grid,
+          ...(parsed.dbs?.grid || {}),
+        },
+      },
+      uob: {
+        ...DEFAULT_RATE_CONFIG.uob,
+        ...parsed.uob,
+        routes: {
+          ...DEFAULT_RATE_CONFIG.uob.routes,
+          ...(parsed.uob?.routes || {}),
+        },
+      },
+    };
+  } catch {
+    return cloneRateConfig(DEFAULT_RATE_CONFIG);
+  }
+}
+
+export function saveRateConfig(cfg: RateConfig): void {
+  try {
+    window.localStorage.setItem(RATE_CONFIG_STORAGE_KEY, JSON.stringify(cfg));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function clearRateConfig(): void {
+  try {
+    window.localStorage.removeItem(RATE_CONFIG_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export interface CalculatorInputs {
+  monthlySalary: number;
+  previousMonthBalance: number;
+  currentBalance: number;
+  monthlyAverageBalance: number;
+  monthlyCardSpend: number;
+  monthlyInsurance: number;
+  monthlyInvestments: number;
+  giroCount: number;
+  monthlyHomeLoan: number;
+  age: number;
+}
+
+export interface TierSlice {
+  label: string;
+  min: number;
+  max: number | null;
+  amountInTier: number;
+  ratePct: number;
+  annualInterest: number;
+}
+
+export interface CriteriaItem {
+  id: string;
+  label: string;
+  requirement: string;
+  met: boolean;
+  bonusLabel: string;
+}
+
+export interface BankCalculationResult {
+  bankId: BankId;
+  bankName: string;
+  accountName: string;
+  officialUrl: string;
+  accentColor: string;
+  annualInterest: number;
+  monthlyInterest: number;
+  effectiveRatePct: number;
+  marginalRatePct: number;
+  headlineMaxRatePct: number;
+  bonusCap: number;
+  activeRouteSummary: string;
+  tierSlices: TierSlice[];
+  criteria: CriteriaItem[];
+  nextActionTip: string;
+  monthlyFee: number;
+  netAnnualInterest: number;
+}
+
+export interface SplitAllocation {
+  ocbcBalance: number;
+  dbsBalance: number;
+  uobBalance: number;
+  salaryBank: BankId | 'none';
+  totalAnnualInterest: number;
+  totalEffectiveRatePct: number;
+  upliftVsBestSingle: number;
+  bestSingleBankName: string;
+  bestSingleAnnualInterest: number;
+  allocations: Array<{
+    bankId: BankId;
+    bankName: string;
+    accountName: string;
+    balance: number;
+    annualInterest: number;
+    effectiveRatePct: number;
+    routeNote: string;
+    accentColor: string;
+  }>;
+}
+
+export const DEFAULT_INPUTS: CalculatorInputs = {
+  monthlySalary: 5000,
+  previousMonthBalance: 98000,
+  currentBalance: 100000,
+  monthlyAverageBalance: 100000,
+  monthlyCardSpend: 600,
+  monthlyInsurance: 0,
+  monthlyInvestments: 0,
+  giroCount: 0,
+  monthlyHomeLoan: 0,
+  age: 30,
+};
+
+const STANDARD_BRACKETS: Array<{ label: string; min: number; max: number | null }> = [
+  { label: 'First S$50,000', min: 0, max: 50000 },
+  { label: 'S$50,001 – S$75,000', min: 50000, max: 75000 },
+  { label: 'S$75,001 – S$100,000', min: 75000, max: 100000 },
+  { label: 'S$100,001 – S$125,000', min: 100000, max: 125000 },
+  { label: 'S$125,001 – S$150,000', min: 125000, max: 150000 },
+  { label: 'Above S$150,000', min: 150000, max: null },
+];
+
+function computeSliceInterest(
+  balance: number,
+  sliceMin: number,
+  sliceMax: number | null,
+  piecewiseRates: Array<{ from: number; to: number | null; ratePct: number }>
+): { amountInTier: number; weightedRatePct: number; annualInterest: number } {
+  if (balance <= sliceMin) {
+    return { amountInTier: 0, weightedRatePct: piecewiseRates[0]?.ratePct ?? 0, annualInterest: 0 };
+  }
+  const effectiveSliceEnd = sliceMax === null ? balance : Math.min(balance, sliceMax);
+  const amountInTier = Math.max(0, effectiveSliceEnd - sliceMin);
+  if (amountInTier <= 0) {
+    return { amountInTier: 0, weightedRatePct: piecewiseRates[0]?.ratePct ?? 0, annualInterest: 0 };
+  }
+
+  let totalInterest = 0;
+  for (const seg of piecewiseRates) {
+    const segStart = Math.max(sliceMin, seg.from);
+    const segEnd = seg.to === null ? effectiveSliceEnd : Math.min(effectiveSliceEnd, seg.to);
+    if (segEnd > segStart) {
+      totalInterest += (segEnd - segStart) * (seg.ratePct / 100);
+    }
+  }
+
+  const weightedRatePct = (totalInterest / amountInTier) * 100;
+  return { amountInTier, weightedRatePct, annualInterest: totalInterest };
+}
+
+export function calculateOCBC360(
+  inputs: CalculatorInputs,
+  config: RateConfig = DEFAULT_RATE_CONFIG
+): BankCalculationResult {
+  const cfg = config.ocbc;
+  const balance = Math.max(0, inputs.monthlyAverageBalance);
+  const mabIncrease = inputs.monthlyAverageBalance - inputs.previousMonthBalance;
+
+  const hasSalary = inputs.monthlySalary >= cfg.minSalary;
+  const hasSave = mabIncrease >= 500;
+  const hasSpend = inputs.monthlyCardSpend >= cfg.minSpend;
+  const hasInsure = inputs.monthlyInsurance > 0;
+  const hasInvest = inputs.monthlyInvestments > 0;
+  const hasGrow = balance >= cfg.growMinBalance;
+
+  const baseRate = cfg.baseRatePct;
+  const tier1End = Math.max(0, cfg.tier1Cap);
+  const tier2End = tier1End + Math.max(0, cfg.tier2Size);
+
+  const tier1Rate =
+    baseRate +
+    (hasSalary ? cfg.rates.salary[0] : 0) +
+    (hasSave ? cfg.rates.save[0] : 0) +
+    (hasSpend ? cfg.rates.spend[0] : 0) +
+    (hasInsure ? cfg.rates.insure[0] : 0) +
+    (hasInvest ? cfg.rates.invest[0] : 0) +
+    (hasGrow ? cfg.rates.grow[0] : 0);
+
+  const tier2Rate =
+    baseRate +
+    (hasSalary ? cfg.rates.salary[1] : 0) +
+    (hasSave ? cfg.rates.save[1] : 0) +
+    (hasSpend ? cfg.rates.spend[1] : 0) +
+    (hasInsure ? cfg.rates.insure[1] : 0) +
+    (hasInvest ? cfg.rates.invest[1] : 0) +
+    (hasGrow ? cfg.rates.grow[1] : 0);
+
+  const piecewise = [
+    { from: 0, to: tier1End, ratePct: tier1Rate },
+    { from: tier1End, to: tier2End, ratePct: tier2Rate },
+    { from: tier2End, to: null, ratePct: baseRate },
+  ];
+
+  const tierSlices: TierSlice[] = STANDARD_BRACKETS.map((b) => {
+    const res = computeSliceInterest(balance, b.min, b.max, piecewise);
+    const fallbackSeg =
+      piecewise.find((p) => b.min >= p.from && (p.to === null || b.min < p.to)) ?? piecewise[piecewise.length - 1];
+    return {
+      label: b.label,
+      min: b.min,
+      max: b.max,
+      amountInTier: res.amountInTier,
+      ratePct: res.amountInTier > 0 ? res.weightedRatePct : fallbackSeg.ratePct,
+      annualInterest: res.annualInterest,
+    };
+  });
+
+  const annualInterest = tierSlices.reduce((sum, s) => sum + s.annualInterest, 0);
+  const monthlyInterest = annualInterest / 12;
+  const effectiveRatePct = balance > 0 ? (annualInterest / balance) * 100 : 0;
+
+  let marginalRatePct = baseRate;
+  if (balance < tier1End) marginalRatePct = tier1Rate;
+  else if (balance < tier2End) marginalRatePct = tier2Rate;
+
+  const activeCategories = [
+    hasSalary && 'Salary',
+    hasSave && 'Save',
+    hasSpend && 'Spend',
+    hasInsure && 'Insure',
+    hasInvest && 'Invest',
+    hasGrow && 'Grow',
+  ].filter(Boolean) as string[];
+
+  const activeRouteSummary =
+    activeCategories.length > 0
+      ? `${activeCategories.join(' + ')} active (S$${(tier2End / 1000).toFixed(0)}k bonus cap)`
+      : 'Base interest only (no bonus categories met)';
+
+  const criteria: CriteriaItem[] = [
+    {
+      id: 'ocbc-salary',
+      label: 'Salary Credit',
+      requirement: `Min. S$${cfg.minSalary.toLocaleString()}/mo via GIRO/FAST/PayNow`,
+      met: hasSalary,
+      bonusLabel: `+${cfg.rates.salary[0].toFixed(2)}% / +${cfg.rates.salary[1].toFixed(2)}%`,
+    },
+    {
+      id: 'ocbc-save',
+      label: 'Save Monthly',
+      requirement: `MAB - Prev Month >= S$500 (Currently ${mabIncrease >= 0 ? '+' : '-'}S$${Math.abs(Math.round(mabIncrease)).toLocaleString()})`,
+      met: hasSave,
+      bonusLabel: `+${cfg.rates.save[0].toFixed(2)}% / +${cfg.rates.save[1].toFixed(2)}%`,
+    },
+    {
+      id: 'ocbc-spend',
+      label: 'Card Spend',
+      requirement: `Min. S$${cfg.minSpend.toLocaleString()}/mo on OCBC cards`,
+      met: hasSpend,
+      bonusLabel: `+${cfg.rates.spend[0].toFixed(2)}% / +${cfg.rates.spend[1].toFixed(2)}%`,
+    },
+    {
+      id: 'ocbc-insure',
+      label: 'Insure',
+      requirement: 'Eligible OCBC insurance (> S$0/mo)',
+      met: hasInsure,
+      bonusLabel: `+${cfg.rates.insure[0].toFixed(2)}% / +${cfg.rates.insure[1].toFixed(2)}%`,
+    },
+    {
+      id: 'ocbc-invest',
+      label: 'Invest',
+      requirement: 'Eligible OCBC investment (> S$0/mo)',
+      met: hasInvest,
+      bonusLabel: `+${cfg.rates.invest[0].toFixed(2)}% / +${cfg.rates.invest[1].toFixed(2)}%`,
+    },
+    {
+      id: 'ocbc-grow',
+      label: 'Grow Tier',
+      requirement: `Maintain MAB >= S$${cfg.growMinBalance.toLocaleString()}`,
+      met: hasGrow,
+      bonusLabel: `+${cfg.rates.grow[0].toFixed(2)}% / +${cfg.rates.grow[1].toFixed(2)}%`,
+    },
+  ];
+
+  let nextActionTip = 'All core everyday tiers (Salary, Save, Spend) are active.';
+  if (!hasSalary && inputs.monthlySalary > 0) {
+    const gap = Math.ceil(cfg.minSalary - inputs.monthlySalary);
+    nextActionTip = `Salary is S$${gap.toLocaleString()} below the S$${cfg.minSalary.toLocaleString()} minimum.`;
+  } else if (!hasSalary) {
+    const gain =
+      Math.min(balance, tier1End) * (cfg.rates.salary[0] / 100) +
+      Math.max(0, Math.min(balance, tier2End) - tier1End) * (cfg.rates.salary[1] / 100);
+    nextActionTip = `Crediting >= S$${cfg.minSalary.toLocaleString()}/mo salary adds +S$${Math.round(gain).toLocaleString()}/yr.`;
+  } else if (!hasSpend) {
+    const gap = Math.ceil(cfg.minSpend - inputs.monthlyCardSpend);
+    const gain =
+      Math.min(balance, tier1End) * (cfg.rates.spend[0] / 100) +
+      Math.max(0, Math.min(balance, tier2End) - tier1End) * (cfg.rates.spend[1] / 100);
+    nextActionTip = `Spend S$${gap.toLocaleString()}/mo more on OCBC cards to add +S$${Math.round(gain).toLocaleString()}/yr.`;
+  } else if (!hasSave) {
+    const needed = Math.ceil(500 - mabIncrease);
+    const gain =
+      Math.min(balance, tier1End) * (cfg.rates.save[0] / 100) +
+      Math.max(0, Math.min(balance, tier2End) - tier1End) * (cfg.rates.save[1] / 100);
+    nextActionTip = `Raise Monthly Average Balance by S$${needed.toLocaleString()} over Previous Month Balance to unlock Save (+S$${Math.round(gain).toLocaleString()}/yr).`;
+  } else if (balance > tier2End && !hasGrow) {
+    nextActionTip = `S$${(balance - tier2End).toLocaleString()} above the S$${(tier2End / 1000).toFixed(0)}k cap earns ${baseRate.toFixed(2)}% base rate unless MAB reaches S$${cfg.growMinBalance.toLocaleString()}.`;
+  }
+
+  const maxSecondTier =
+    baseRate +
+    cfg.rates.salary[1] +
+    cfg.rates.save[1] +
+    cfg.rates.spend[1] +
+    cfg.rates.insure[1] +
+    cfg.rates.invest[1] +
+    cfg.rates.grow[1];
+
+  return {
+    bankId: 'ocbc',
+    bankName: 'OCBC Bank',
+    accountName: 'OCBC 360 Account',
+    officialUrl: 'https://www.ocbc.com/personal-banking/deposits/360-savings-account',
+    accentColor: '#C8102E',
+    annualInterest,
+    monthlyInterest,
+    effectiveRatePct,
+    marginalRatePct,
+    headlineMaxRatePct: maxSecondTier,
+    bonusCap: tier2End,
+    activeRouteSummary,
+    tierSlices,
+    criteria,
+    nextActionTip,
+    monthlyFee: 0,
+    netAnnualInterest: annualInterest,
+  };
+}
+
+export function calculateDBSMultiplier(
+  inputs: CalculatorInputs,
+  config: RateConfig = DEFAULT_RATE_CONFIG
+): BankCalculationResult {
+  const cfg = config.dbs;
+  const balance = Math.max(0, inputs.monthlyAverageBalance);
+  const baseRate = cfg.baseRatePct;
+  const isYoungAdult = inputs.age >= 18 && inputs.age <= 29;
+
+  const totalIncome = Math.max(0, inputs.monthlySalary);
+  const hasIncome = totalIncome > 0;
+
+  const hasCardCat = inputs.monthlyCardSpend > 0;
+  const hasHomeLoanCat = inputs.monthlyHomeLoan > 0;
+  const hasInsureCat = inputs.monthlyInsurance > 0;
+  const hasInvestCat = inputs.monthlyInvestments > 0;
+
+  const categoryCount =
+    (hasCardCat ? 1 : 0) +
+    (hasHomeLoanCat ? 1 : 0) +
+    (hasInsureCat ? 1 : 0) +
+    (hasInvestCat ? 1 : 0);
+
+  const totalTransactions =
+    totalIncome +
+    Math.max(0, inputs.monthlyCardSpend) +
+    Math.max(0, inputs.monthlyHomeLoan) +
+    Math.max(0, inputs.monthlyInsurance) +
+    Math.max(0, inputs.monthlyInvestments);
+
+  let bonusRate = baseRate;
+  let bonusCap = 0;
+  let activeRouteSummary = `Base interest only (Salary + 1 category >= S$${cfg.minTotalTransactions.toLocaleString()}/mo needed)`;
+
+  if (hasIncome && categoryCount >= 1 && totalTransactions >= cfg.minTotalTransactions) {
+    bonusCap = categoryCount >= 2 ? cfg.capTwoPlusCategories : cfg.capOneCategory;
+    const catIdx = Math.min(3, categoryCount) - 1;
+    if (totalTransactions >= cfg.highTotalTransactions) {
+      bonusRate = cfg.grid.high[catIdx];
+    } else if (totalTransactions >= cfg.midTotalTransactions) {
+      bonusRate = cfg.grid.mid[catIdx];
+    } else {
+      bonusRate = cfg.grid.low[catIdx];
+    }
+    activeRouteSummary = `Salary + ${categoryCount} ${categoryCount === 1 ? 'category' : 'categories'} · S$${Math.round(totalTransactions).toLocaleString()}/mo volume (S$${(bonusCap / 1000).toFixed(0)}k cap)`;
+  }
+
+  if (isYoungAdult && hasCardCat) {
+    const youngAdultRate = cfg.youngAdultRatePct;
+    const youngAdultCap = cfg.youngAdultCap;
+    const standardInterestOnCap =
+      Math.min(balance, bonusCap) * (bonusRate / 100) +
+      Math.max(0, balance - bonusCap) * (baseRate / 100);
+    const youngAdultInterest =
+      Math.min(balance, youngAdultCap) * (youngAdultRate / 100) +
+      Math.max(0, balance - youngAdultCap) * (baseRate / 100);
+    if (youngAdultInterest > standardInterestOnCap) {
+      bonusRate = youngAdultRate;
+      bonusCap = youngAdultCap;
+      activeRouteSummary = `Age 18–29 Young Adult tier (${youngAdultRate.toFixed(2)}% on first S$${(youngAdultCap / 1000).toFixed(0)}k)`;
+    }
+  }
+
+  const piecewise =
+    bonusCap > 0
+      ? [
+          { from: 0, to: bonusCap, ratePct: bonusRate },
+          { from: bonusCap, to: null, ratePct: baseRate },
+        ]
+      : [{ from: 0, to: null, ratePct: baseRate }];
+
+  const tierSlices: TierSlice[] = STANDARD_BRACKETS.map((b) => {
+    const res = computeSliceInterest(balance, b.min, b.max, piecewise);
+    const fallbackSeg =
+      piecewise.find((p) => b.min >= p.from && (p.to === null || b.min < p.to)) ?? piecewise[piecewise.length - 1];
+    return {
+      label: b.label,
+      min: b.min,
+      max: b.max,
+      amountInTier: res.amountInTier,
+      ratePct: res.amountInTier > 0 ? res.weightedRatePct : fallbackSeg.ratePct,
+      annualInterest: res.annualInterest,
+    };
+  });
+
+  const annualInterest = tierSlices.reduce((sum, s) => sum + s.annualInterest, 0);
+  const monthlyInterest = annualInterest / 12;
+  const effectiveRatePct = balance > 0 ? (annualInterest / balance) * 100 : 0;
+  const marginalRatePct = balance < bonusCap ? bonusRate : baseRate;
+
+  const criteria: CriteriaItem[] = [
+    {
+      id: 'dbs-income',
+      label: 'Salary / Income',
+      requirement: isYoungAdult
+        ? 'Optional age 18–29; else Salary > S$0'
+        : 'Monthly salary > S$0',
+      met: hasIncome || (isYoungAdult && hasCardCat),
+      bonusLabel: `S$${Math.round(totalIncome).toLocaleString()}/mo`,
+    },
+    {
+      id: 'dbs-card',
+      label: 'Card / PayLah!',
+      requirement: 'Any eligible DBS card spend (> S$0)',
+      met: hasCardCat,
+      bonusLabel: hasCardCat ? `S$${Math.round(inputs.monthlyCardSpend).toLocaleString()}/mo` : 'Inactive',
+    },
+    {
+      id: 'dbs-homeloan',
+      label: 'Home Loan',
+      requirement: 'DBS/POSB home loan (> S$0/mo)',
+      met: hasHomeLoanCat,
+      bonusLabel: hasHomeLoanCat ? `S$${Math.round(inputs.monthlyHomeLoan).toLocaleString()}/mo` : 'Inactive',
+    },
+    {
+      id: 'dbs-insure',
+      label: 'Insurance',
+      requirement: 'Eligible policy via DBS (> S$0/mo)',
+      met: hasInsureCat,
+      bonusLabel: hasInsureCat ? `S$${Math.round(inputs.monthlyInsurance).toLocaleString()}/mo` : 'Inactive',
+    },
+    {
+      id: 'dbs-invest',
+      label: 'Investments',
+      requirement: 'Invest-Saver / Unit Trust (> S$0/mo)',
+      met: hasInvestCat,
+      bonusLabel: hasInvestCat ? `S$${Math.round(inputs.monthlyInvestments).toLocaleString()}/mo` : 'Inactive',
+    },
+    {
+      id: 'dbs-volume',
+      label: 'Monthly Volume',
+      requirement: `Combined Income + Categories >= S$${cfg.minTotalTransactions.toLocaleString()}`,
+      met: totalTransactions >= cfg.minTotalTransactions && hasIncome && categoryCount >= 1,
+      bonusLabel: `S$${Math.round(totalTransactions).toLocaleString()}/mo`,
+    },
+  ];
+
+  let nextActionTip = 'Bonus tier active.';
+  if (!hasIncome && !isYoungAdult) {
+    nextActionTip = `Credit salary (> S$0) plus 1 category to unlock ${cfg.grid.low[0].toFixed(2)}%+ p.a.`;
+  } else if (categoryCount === 0) {
+    nextActionTip = `Add any Credit Card Spend (> S$0) to unlock ${cfg.grid.low[0].toFixed(2)}%+ on first S$${(cfg.capOneCategory / 1000).toFixed(0)}k.`;
+  } else if (categoryCount === 1 && balance > cfg.capOneCategory) {
+    nextActionTip = `Adding a 2nd category (Insurance, Investments, or Home Loan) expands your bonus cap to S$${(cfg.capTwoPlusCategories / 1000).toFixed(0)}k.`;
+  } else if (totalTransactions < cfg.midTotalTransactions) {
+    const gap = Math.ceil(cfg.midTotalTransactions - totalTransactions);
+    nextActionTip = `S$${gap.toLocaleString()}/mo more in eligible transactions reaches the S$${(cfg.midTotalTransactions / 1000).toFixed(0)}k volume tier.`;
+  } else if (totalTransactions < cfg.highTotalTransactions) {
+    const gap = Math.ceil(cfg.highTotalTransactions - totalTransactions);
+    nextActionTip = `S$${gap.toLocaleString()}/mo more in eligible transactions reaches the S$${(cfg.highTotalTransactions / 1000).toFixed(0)}k tier (up to ${cfg.grid.high[2].toFixed(2)}% p.a.).`;
+  } else if (balance > bonusCap && bonusCap > 0) {
+    nextActionTip = `S$${(balance - bonusCap).toLocaleString()} above the S$${(bonusCap / 1000).toFixed(0)}k cap earns ${baseRate.toFixed(2)}% base rate.`;
+  }
+
+  return {
+    bankId: 'dbs',
+    bankName: 'DBS Bank',
+    accountName: 'DBS Multiplier Account',
+    officialUrl: 'https://www.dbs.com.sg/personal/accounts/multiplier',
+    accentColor: '#0F172A',
+    annualInterest,
+    monthlyInterest,
+    effectiveRatePct,
+    marginalRatePct,
+    headlineMaxRatePct: cfg.grid.high[2],
+    bonusCap,
+    activeRouteSummary,
+    tierSlices,
+    criteria,
+    nextActionTip,
+    monthlyFee: 0,
+    netAnnualInterest: annualInterest,
+  };
+}
+
+export function calculateUOBOne(
+  inputs: CalculatorInputs,
+  config: RateConfig = DEFAULT_RATE_CONFIG
+): BankCalculationResult {
+  const cfg = config.uob;
+  const balance = Math.max(0, inputs.monthlyAverageBalance);
+  const baseRate = cfg.baseRatePct;
+  const hasSpend = inputs.monthlyCardSpend >= cfg.minSpend;
+  const hasSalary = inputs.monthlySalary >= cfg.minSalary;
+  const hasGiro = inputs.giroCount >= cfg.requiredGiroCount;
+
+  const t1End = Math.max(0, cfg.tier1Cap);
+  const t2End = t1End + Math.max(0, cfg.tier2Size);
+  const t3End = t2End + Math.max(0, cfg.tier3Size);
+
+  let routeRates: [number, number, number, number] = [baseRate, baseRate, baseRate, baseRate];
+  let bonusCap = 0;
+  let activeRouteSummary = `Base interest only (Min. S$${cfg.minSpend.toLocaleString()}/mo card spend required)`;
+
+  if (hasSpend) {
+    if (hasSalary) {
+      routeRates = cfg.routes.spendAndSalary;
+      bonusCap = t3End;
+      activeRouteSummary = `Card Spend + Salary Credit (S$${(t3End / 1000).toFixed(0)}k cap · up to ${Math.max(...routeRates).toFixed(2)}%)`;
+    } else if (hasGiro) {
+      routeRates = cfg.routes.spendAndGiro;
+      bonusCap = t2End;
+      activeRouteSummary = `Card Spend + ${cfg.requiredGiroCount} GIRO Debits (S$${(t2End / 1000).toFixed(0)}k cap · up to ${Math.max(...routeRates).toFixed(2)}%)`;
+    } else {
+      routeRates = cfg.routes.spendOnly;
+      bonusCap = t1End;
+      activeRouteSummary = `Card Spend Only (S$${(t1End / 1000).toFixed(0)}k cap · ${routeRates[0].toFixed(2)}% p.a.)`;
+    }
+  }
+
+  const piecewise = [
+    { from: 0, to: t1End, ratePct: routeRates[0] },
+    { from: t1End, to: t2End, ratePct: routeRates[1] },
+    { from: t2End, to: t3End, ratePct: routeRates[2] },
+    { from: t3End, to: null, ratePct: routeRates[3] },
+  ];
+
+  const tierSlices: TierSlice[] = STANDARD_BRACKETS.map((b) => {
+    const res = computeSliceInterest(balance, b.min, b.max, piecewise);
+    const fallbackSeg =
+      piecewise.find((p) => b.min >= p.from && (p.to === null || b.min < p.to)) ?? piecewise[piecewise.length - 1];
+    return {
+      label: b.label,
+      min: b.min,
+      max: b.max,
+      amountInTier: res.amountInTier,
+      ratePct: res.amountInTier > 0 ? res.weightedRatePct : fallbackSeg.ratePct,
+      annualInterest: res.annualInterest,
+    };
+  });
+
+  const annualInterest = tierSlices.reduce((sum, s) => sum + s.annualInterest, 0);
+  const monthlyInterest = annualInterest / 12;
+  const effectiveRatePct = balance > 0 ? (annualInterest / balance) * 100 : 0;
+
+  let marginalRatePct = routeRates[3];
+  if (balance < t1End) marginalRatePct = routeRates[0];
+  else if (balance < t2End) marginalRatePct = routeRates[1];
+  else if (balance < t3End) marginalRatePct = routeRates[2];
+
+  const isFeeWaivedByAge = inputs.age < 26;
+  const monthlyFee =
+    balance > 0 && balance < cfg.fallBelowThreshold && !isFeeWaivedByAge
+      ? cfg.fallBelowFeeMonthly
+      : 0;
+  const netAnnualInterest = Math.max(0, annualInterest - monthlyFee * 12);
+
+  const criteria: CriteriaItem[] = [
+    {
+      id: 'uob-spend',
+      label: 'Card Spend (Required)',
+      requirement: `Min. S$${cfg.minSpend.toLocaleString()}/mo on UOB cards`,
+      met: hasSpend,
+      bonusLabel: `${cfg.routes.spendOnly[0].toFixed(2)}% base tier`,
+    },
+    {
+      id: 'uob-salary',
+      label: 'Salary Credit Route',
+      requirement: `Min. S$${cfg.minSalary.toLocaleString()}/mo via GIRO/PayNow/FAST`,
+      met: hasSalary && hasSpend,
+      bonusLabel: `Up to ${Math.max(...cfg.routes.spendAndSalary).toFixed(2)}%`,
+    },
+    {
+      id: 'uob-giro',
+      label: `${cfg.requiredGiroCount} GIRO Debits Route`,
+      requirement: `${inputs.giroCount}/${cfg.requiredGiroCount} GIRO bill payments/mo`,
+      met: hasGiro && hasSpend,
+      bonusLabel: `Up to ${Math.max(...cfg.routes.spendAndGiro).toFixed(2)}%`,
+    },
+  ];
+
+  let nextActionTip = `Optimal Salary + Card Spend tier active up to S$${t3End.toLocaleString()}.`;
+  if (!hasSpend) {
+    const gap = Math.ceil(cfg.minSpend - inputs.monthlyCardSpend);
+    nextActionTip = `Spend S$${gap.toLocaleString()}/mo more on a UOB card to unlock bonus interest.`;
+  } else if (!hasSalary && !hasGiro) {
+    const giroGap = Math.max(0, cfg.requiredGiroCount - inputs.giroCount);
+    nextActionTip = `Credit >= S$${cfg.minSalary.toLocaleString()}/mo salary (or add ${giroGap} more GIRO debit${giroGap === 1 ? '' : 's'}) to unlock upper bonus tiers.`;
+  } else if (!hasSalary && hasGiro && balance > t1End) {
+    nextActionTip = `Switching from GIROs to Salary Credit unlocks ${cfg.routes.spendAndSalary[1].toFixed(2)}%–${cfg.routes.spendAndSalary[2].toFixed(2)}% up to S$${t3End.toLocaleString()}.`;
+  } else if (hasSalary && balance < t3End && balance >= t1End) {
+    nextActionTip = `Adding funds up to S$${(t3End / 1000).toFixed(0)}k earns ${cfg.routes.spendAndSalary[1].toFixed(2)}%–${cfg.routes.spendAndSalary[2].toFixed(2)}% on upper tranches.`;
+  } else if (balance > t3End) {
+    nextActionTip = `S$${(balance - t3End).toLocaleString()} above the S$${(t3End / 1000).toFixed(0)}k cap earns ${routeRates[3].toFixed(2)}% base rate.`;
+  }
+
+  return {
+    bankId: 'uob',
+    bankName: 'UOB',
+    accountName: 'UOB One Account',
+    officialUrl: 'https://www.uob.com.sg/personal/save/everyday-accounts/one-account.page',
+    accentColor: '#1D4ED8',
+    annualInterest,
+    monthlyInterest,
+    effectiveRatePct,
+    marginalRatePct,
+    headlineMaxRatePct: Math.max(...cfg.routes.spendAndSalary),
+    bonusCap,
+    activeRouteSummary,
+    tierSlices,
+    criteria,
+    nextActionTip,
+    monthlyFee,
+    netAnnualInterest,
+  };
+}
+
+export function calculateAllBanks(
+  inputs: CalculatorInputs,
+  config: RateConfig = DEFAULT_RATE_CONFIG
+): BankCalculationResult[] {
+  return [
+    calculateOCBC360(inputs, config),
+    calculateDBSMultiplier(inputs, config),
+    calculateUOBOne(inputs, config),
+  ];
+}
+
+export function calculateOptimalSplit(
+  inputs: CalculatorInputs,
+  config: RateConfig = DEFAULT_RATE_CONFIG
+): SplitAllocation {
+  const totalBalance = Math.max(0, inputs.monthlyAverageBalance);
+  const mabDelta = inputs.monthlyAverageBalance - inputs.previousMonthBalance;
+  const singleResults = calculateAllBanks(inputs, config);
+  const bestSingle = [...singleResults].sort((a, b) => b.annualInterest - a.annualInterest)[0];
+
+  if (totalBalance <= 0) {
+    return {
+      ocbcBalance: 0,
+      dbsBalance: 0,
+      uobBalance: 0,
+      salaryBank: 'none',
+      totalAnnualInterest: 0,
+      totalEffectiveRatePct: 0,
+      upliftVsBestSingle: 0,
+      bestSingleBankName: bestSingle.accountName,
+      bestSingleAnnualInterest: 0,
+      allocations: [],
+    };
+  }
+
+  const salaryChoices: Array<BankId | 'none'> =
+    inputs.monthlySalary > 0 ? ['ocbc', 'dbs', 'uob'] : ['none'];
+
+  let bestTotal = -1;
+  let bestConfig = {
+    ocbcBalance: 0,
+    dbsBalance: 0,
+    uobBalance: 0,
+    salaryBank: salaryChoices[0],
+  };
+
+  const step = totalBalance <= 100000 ? 2500 : totalBalance <= 300000 ? 5000 : 10000;
+
+  const ocbcCap = config.ocbc.tier1Cap + config.ocbc.tier2Size;
+  const uobT2 = config.uob.tier1Cap + config.uob.tier2Size;
+  const uobT3 = uobT2 + config.uob.tier3Size;
+  const boundaries = Array.from(
+    new Set([
+      0,
+      config.dbs.capOneCategory,
+      config.dbs.capTwoPlusCategories,
+      config.ocbc.tier1Cap,
+      ocbcCap,
+      config.ocbc.growMinBalance,
+      config.uob.tier1Cap,
+      uobT2,
+      uobT3,
+      totalBalance,
+    ])
+  ).filter((b) => b >= 0 && b <= totalBalance);
+
+  for (const salBank of salaryChoices) {
+    const ocbcInputs: CalculatorInputs = {
+      ...inputs,
+      monthlySalary: salBank === 'ocbc' ? inputs.monthlySalary : 0,
+    };
+    const dbsInputs: CalculatorInputs = {
+      ...inputs,
+      monthlySalary: salBank === 'dbs' ? inputs.monthlySalary : 0,
+    };
+    const uobInputs: CalculatorInputs = {
+      ...inputs,
+      monthlySalary: salBank === 'uob' ? inputs.monthlySalary : 0,
+    };
+
+    for (let ocbcBal = 0; ocbcBal <= totalBalance; ocbcBal += step) {
+      for (let dbsBal = 0; dbsBal <= totalBalance - ocbcBal; dbsBal += step) {
+        const uobBal = totalBalance - ocbcBal - dbsBal;
+        const oInt =
+          ocbcBal > 0
+            ? calculateOCBC360(
+                {
+                  ...ocbcInputs,
+                  monthlyAverageBalance: ocbcBal,
+                  previousMonthBalance: ocbcBal - mabDelta,
+                },
+                config
+              ).annualInterest
+            : 0;
+        const dInt =
+          dbsBal > 0
+            ? calculateDBSMultiplier({ ...dbsInputs, monthlyAverageBalance: dbsBal }, config)
+                .annualInterest
+            : 0;
+        const uInt =
+          uobBal > 0
+            ? calculateUOBOne({ ...uobInputs, monthlyAverageBalance: uobBal }, config)
+                .annualInterest
+            : 0;
+        const sum = oInt + dInt + uInt;
+        if (sum > bestTotal + 0.01) {
+          bestTotal = sum;
+          bestConfig = { ocbcBalance: ocbcBal, dbsBalance: dbsBal, uobBalance: uobBal, salaryBank: salBank };
+        }
+      }
+    }
+
+    for (const ocbcBal of boundaries) {
+      for (const dbsBal of boundaries) {
+        if (ocbcBal + dbsBal > totalBalance) continue;
+        const uobBal = totalBalance - ocbcBal - dbsBal;
+        const oInt =
+          ocbcBal > 0
+            ? calculateOCBC360(
+                {
+                  ...ocbcInputs,
+                  monthlyAverageBalance: ocbcBal,
+                  previousMonthBalance: ocbcBal - mabDelta,
+                },
+                config
+              ).annualInterest
+            : 0;
+        const dInt =
+          dbsBal > 0
+            ? calculateDBSMultiplier({ ...dbsInputs, monthlyAverageBalance: dbsBal }, config)
+                .annualInterest
+            : 0;
+        const uInt =
+          uobBal > 0
+            ? calculateUOBOne({ ...uobInputs, monthlyAverageBalance: uobBal }, config)
+                .annualInterest
+            : 0;
+        const sum = oInt + dInt + uInt;
+        if (sum > bestTotal + 0.01) {
+          bestTotal = sum;
+          bestConfig = { ocbcBalance: ocbcBal, dbsBalance: dbsBal, uobBalance: uobBal, salaryBank: salBank };
+        }
+      }
+    }
+  }
+
+  if (bestTotal <= bestSingle.annualInterest + 15) {
+    return {
+      ocbcBalance: bestSingle.bankId === 'ocbc' ? totalBalance : 0,
+      dbsBalance: bestSingle.bankId === 'dbs' ? totalBalance : 0,
+      uobBalance: bestSingle.bankId === 'uob' ? totalBalance : 0,
+      salaryBank: inputs.monthlySalary > 0 ? bestSingle.bankId : 'none',
+      totalAnnualInterest: bestSingle.annualInterest,
+      totalEffectiveRatePct: bestSingle.effectiveRatePct,
+      upliftVsBestSingle: 0,
+      bestSingleBankName: bestSingle.accountName,
+      bestSingleAnnualInterest: bestSingle.annualInterest,
+      allocations: [
+        {
+          bankId: bestSingle.bankId,
+          bankName: bestSingle.bankName,
+          accountName: bestSingle.accountName,
+          balance: totalBalance,
+          annualInterest: bestSingle.annualInterest,
+          effectiveRatePct: bestSingle.effectiveRatePct,
+          routeNote: bestSingle.activeRouteSummary,
+          accentColor: bestSingle.accentColor,
+        },
+      ],
+    };
+  }
+
+  const allocations: SplitAllocation['allocations'] = [];
+
+  if (bestConfig.ocbcBalance > 0) {
+    const res = calculateOCBC360(
+      {
+        ...inputs,
+        monthlyAverageBalance: bestConfig.ocbcBalance,
+        previousMonthBalance: bestConfig.ocbcBalance - mabDelta,
+        monthlySalary: bestConfig.salaryBank === 'ocbc' ? inputs.monthlySalary : 0,
+      },
+      config
+    );
+    allocations.push({
+      bankId: 'ocbc',
+      bankName: res.bankName,
+      accountName: res.accountName,
+      balance: bestConfig.ocbcBalance,
+      annualInterest: res.annualInterest,
+      effectiveRatePct: res.effectiveRatePct,
+      routeNote:
+        bestConfig.salaryBank === 'ocbc'
+          ? 'Receive Salary + ' + res.activeRouteSummary
+          : 'No Salary · ' + res.activeRouteSummary,
+      accentColor: res.accentColor,
+    });
+  }
+
+  if (bestConfig.dbsBalance > 0) {
+    const res = calculateDBSMultiplier(
+      {
+        ...inputs,
+        monthlyAverageBalance: bestConfig.dbsBalance,
+        monthlySalary: bestConfig.salaryBank === 'dbs' ? inputs.monthlySalary : 0,
+      },
+      config
+    );
+    allocations.push({
+      bankId: 'dbs',
+      bankName: res.bankName,
+      accountName: res.accountName,
+      balance: bestConfig.dbsBalance,
+      annualInterest: res.annualInterest,
+      effectiveRatePct: res.effectiveRatePct,
+      routeNote:
+        bestConfig.salaryBank === 'dbs'
+          ? 'Receive Salary · ' + res.activeRouteSummary
+          : res.activeRouteSummary,
+      accentColor: res.accentColor,
+    });
+  }
+
+  if (bestConfig.uobBalance > 0) {
+    const res = calculateUOBOne(
+      {
+        ...inputs,
+        monthlyAverageBalance: bestConfig.uobBalance,
+        monthlySalary: bestConfig.salaryBank === 'uob' ? inputs.monthlySalary : 0,
+      },
+      config
+    );
+    allocations.push({
+      bankId: 'uob',
+      bankName: res.bankName,
+      accountName: res.accountName,
+      balance: bestConfig.uobBalance,
+      annualInterest: res.annualInterest,
+      effectiveRatePct: res.effectiveRatePct,
+      routeNote:
+        bestConfig.salaryBank === 'uob'
+          ? 'Receive Salary · ' + res.activeRouteSummary
+          : res.activeRouteSummary,
+      accentColor: res.accentColor,
+    });
+  }
+
+  allocations.sort((a, b) => b.balance - a.balance);
+
+  return {
+    ...bestConfig,
+    totalAnnualInterest: bestTotal,
+    totalEffectiveRatePct: (bestTotal / totalBalance) * 100,
+    upliftVsBestSingle: Math.max(0, bestTotal - bestSingle.annualInterest),
+    bestSingleBankName: bestSingle.accountName,
+    bestSingleAnnualInterest: bestSingle.annualInterest,
+    allocations,
+  };
+}
+
+export function formatCurrencySGD(value: number, decimals = 0): string {
+  return (
+    'S$' +
+    value.toLocaleString('en-SG', {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+    })
+  );
+}
