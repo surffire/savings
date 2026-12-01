@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import {
   CalculatorInputs,
   DEFAULT_INPUTS,
@@ -22,6 +22,7 @@ import { RateConfigPage } from './components/RateConfigPage';
 
 export default function App() {
   const [inputs, setInputs] = useState<CalculatorInputs>(DEFAULT_INPUTS);
+  const deferredInputs = useDeferredValue(inputs);
   const [displayPeriod, setDisplayPeriod] = useState<'annual' | 'monthly'>('annual');
   const [rateConfig, setRateConfig] = useState<RateConfig>(() => loadRateConfig());
   const [activePage, setActivePage] = useState<'calculator' | 'config'>('calculator');
@@ -34,12 +35,12 @@ export default function App() {
   }, [rateConfig]);
 
   const results = useMemo(
-    () => calculateAllBanks(inputs, rateConfig),
-    [inputs, rateConfig]
+    () => calculateAllBanks(deferredInputs, rateConfig),
+    [deferredInputs, rateConfig]
   );
   const splitAllocation = useMemo(
-    () => calculateOptimalSplit(inputs, rateConfig),
-    [inputs, rateConfig]
+    () => calculateOptimalSplit(deferredInputs, rateConfig),
+    [deferredInputs, rateConfig]
   );
 
   useEffect(() => {
