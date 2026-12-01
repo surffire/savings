@@ -6,6 +6,8 @@ export interface OCBCConfig {
   tier2Size: number;
   minSalary: number;
   minSpend: number;
+  minInsureAnnual: number;
+  minInvest: number;
   growMinBalance: number;
   rates: {
     salary: [number, number];
@@ -65,6 +67,8 @@ export const DEFAULT_RATE_CONFIG: RateConfig = {
     tier2Size: 25000,
     minSalary: 1800,
     minSpend: 500,
+    minInsureAnnual: 2000,
+    minInvest: 20000,
     growMinBalance: 250000,
     rates: {
       salary: [1.0, 2.0],
@@ -300,8 +304,14 @@ export function calculateOCBC360(
   const hasSalary = inputs.monthlySalary >= cfg.minSalary;
   const hasSave = mabIncrease >= 500;
   const hasSpend = inputs.monthlyCardSpend >= cfg.minSpend;
-  const hasInsure = inputs.monthlyInsurance > 0;
-  const hasInvest = inputs.monthlyInvestments > 0;
+  const hasInsure =
+    cfg.minInsureAnnual > 0
+      ? inputs.monthlyInsurance * 12 >= cfg.minInsureAnnual
+      : inputs.monthlyInsurance > 0;
+  const hasInvest =
+    cfg.minInvest > 0
+      ? inputs.monthlyInvestments >= cfg.minInvest
+      : inputs.monthlyInvestments > 0;
   const hasGrow = balance >= cfg.growMinBalance;
 
   const baseRate = cfg.baseRatePct;
@@ -371,43 +381,43 @@ export function calculateOCBC360(
   const criteria: CriteriaItem[] = [
     {
       id: 'ocbc-salary',
-      label: 'Salary Credit',
-      requirement: `Min. S$${cfg.minSalary.toLocaleString()}/mo via GIRO/FAST/PayNow`,
+      label: 'Salary',
+      requirement: `Credit at least S$${cfg.minSalary.toLocaleString()} via GIRO/FAST/PayNow`,
       met: hasSalary,
       bonusLabel: `+${cfg.rates.salary[0].toFixed(2)}% / +${cfg.rates.salary[1].toFixed(2)}%`,
     },
     {
       id: 'ocbc-save',
-      label: 'Save Monthly',
-      requirement: `MAB - Prev Month >= S$500 (Currently ${mabIncrease >= 0 ? '+' : '-'}S$${Math.abs(Math.round(mabIncrease)).toLocaleString()})`,
+      label: 'Save',
+      requirement: `Increase ADB by >= S$500 monthly (${mabIncrease >= 0 ? '+' : '-'}S$${Math.abs(Math.round(mabIncrease)).toLocaleString()})`,
       met: hasSave,
       bonusLabel: `+${cfg.rates.save[0].toFixed(2)}% / +${cfg.rates.save[1].toFixed(2)}%`,
     },
     {
       id: 'ocbc-spend',
-      label: 'Card Spend',
-      requirement: `Min. S$${cfg.minSpend.toLocaleString()}/mo on OCBC cards`,
+      label: 'Spend',
+      requirement: `Charge >= S$${cfg.minSpend.toLocaleString()} to selected OCBC Credit Cards`,
       met: hasSpend,
       bonusLabel: `+${cfg.rates.spend[0].toFixed(2)}% / +${cfg.rates.spend[1].toFixed(2)}%`,
     },
     {
       id: 'ocbc-insure',
       label: 'Insure',
-      requirement: 'Eligible OCBC insurance (> S$0/mo)',
+      requirement: `Min. S$${cfg.minInsureAnnual.toLocaleString()}/yr premium (S$4k Endowment / S$20k Single)`,
       met: hasInsure,
       bonusLabel: `+${cfg.rates.insure[0].toFixed(2)}% / +${cfg.rates.insure[1].toFixed(2)}%`,
     },
     {
       id: 'ocbc-invest',
       label: 'Invest',
-      requirement: 'Eligible OCBC investment (> S$0/mo)',
+      requirement: `Min. S$${cfg.minInvest.toLocaleString()} Unit Trusts/Structured Deposits (S$200k Bonds)`,
       met: hasInvest,
       bonusLabel: `+${cfg.rates.invest[0].toFixed(2)}% / +${cfg.rates.invest[1].toFixed(2)}%`,
     },
     {
       id: 'ocbc-grow',
-      label: 'Grow Tier',
-      requirement: `Maintain MAB >= S$${cfg.growMinBalance.toLocaleString()}`,
+      label: 'Grow',
+      requirement: `Maintain ADB of at least S$${cfg.growMinBalance.toLocaleString()}`,
       met: hasGrow,
       bonusLabel: `+${cfg.rates.grow[0].toFixed(2)}% / +${cfg.rates.grow[1].toFixed(2)}%`,
     },
@@ -450,7 +460,7 @@ export function calculateOCBC360(
   return {
     bankId: 'ocbc',
     bankName: 'OCBC Bank',
-    accountName: 'OCBC 360 Account',
+    accountName: '360 Account',
     officialUrl: 'https://www.ocbc.com/personal-banking/deposits/360-savings-account',
     accentColor: '#C8102E',
     annualInterest,
@@ -585,14 +595,14 @@ export function calculateDBSMultiplier(
     {
       id: 'dbs-insure',
       label: 'Insurance',
-      requirement: 'Eligible policy via DBS (> S$0/mo)',
+      requirement: 'Manulife Regular/Flexible/Single Premium via DBS/POSB (no min.)',
       met: hasInsureCat,
       bonusLabel: hasInsureCat ? `S$${Math.round(inputs.monthlyInsurance).toLocaleString()}/mo` : 'Inactive',
     },
     {
       id: 'dbs-invest',
       label: 'Investments',
-      requirement: 'Invest-Saver / Unit Trust (> S$0/mo)',
+      requirement: 'Unit Trust, Invest-Saver/RSP, digiPortfolio, Equities, Bonds/Structured',
       met: hasInvestCat,
       bonusLabel: hasInvestCat ? `S$${Math.round(inputs.monthlyInvestments).toLocaleString()}/mo` : 'Inactive',
     },
@@ -625,7 +635,7 @@ export function calculateDBSMultiplier(
   return {
     bankId: 'dbs',
     bankName: 'DBS Bank',
-    accountName: 'DBS Multiplier Account',
+    accountName: 'Multiplier Account',
     officialUrl: 'https://www.dbs.com.sg/personal/accounts/multiplier',
     accentColor: '#0F172A',
     annualInterest,
@@ -719,21 +729,21 @@ export function calculateUOBOne(
     {
       id: 'uob-spend',
       label: 'Card Spend (Required)',
-      requirement: `Min. S$${cfg.minSpend.toLocaleString()}/mo on UOB cards`,
+      requirement: `Spend min. S$${cfg.minSpend.toLocaleString()}/mo on eligible UOB credit/debit card`,
       met: hasSpend,
       bonusLabel: `${cfg.routes.spendOnly[0].toFixed(2)}% base tier`,
     },
     {
       id: 'uob-salary',
-      label: 'Salary Credit Route',
-      requirement: `Min. S$${cfg.minSalary.toLocaleString()}/mo via GIRO/PayNow/FAST`,
+      label: 'a) Salary Credit',
+      requirement: `Credit min. salary of S$${cfg.minSalary.toLocaleString()} monthly`,
       met: hasSalary && hasSpend,
       bonusLabel: `Up to ${Math.max(...cfg.routes.spendAndSalary).toFixed(2)}%`,
     },
     {
       id: 'uob-giro',
-      label: `${cfg.requiredGiroCount} GIRO Debits Route`,
-      requirement: `${inputs.giroCount}/${cfg.requiredGiroCount} GIRO bill payments/mo`,
+      label: `b) ${cfg.requiredGiroCount} GIRO Debits`,
+      requirement: `Make ${cfg.requiredGiroCount} GIRO debit transactions/mo (${inputs.giroCount}/${cfg.requiredGiroCount})`,
       met: hasGiro && hasSpend,
       bonusLabel: `Up to ${Math.max(...cfg.routes.spendAndGiro).toFixed(2)}%`,
     },
@@ -757,7 +767,7 @@ export function calculateUOBOne(
   return {
     bankId: 'uob',
     bankName: 'UOB',
-    accountName: 'UOB One Account',
+    accountName: 'One Account',
     officialUrl: 'https://www.uob.com.sg/personal/save/everyday-accounts/one-account.page',
     accentColor: '#1D4ED8',
     annualInterest,

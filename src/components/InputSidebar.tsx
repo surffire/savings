@@ -8,14 +8,12 @@ interface InputSidebarProps {
 function CurrencyField({
   id,
   label,
-  hint,
   value,
   onChange,
   rightAction,
 }: {
   id: string;
   label: string;
-  hint: string;
   value: number;
   onChange: (val: number) => void;
   rightAction?: React.ReactNode;
@@ -47,10 +45,9 @@ function CurrencyField({
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
-        <span className="truncate">{hint}</span>
-        {rightAction}
-      </div>
+      {rightAction && (
+        <div className="flex items-center justify-end">{rightAction}</div>
+      )}
     </div>
   );
 }
@@ -58,7 +55,6 @@ function CurrencyField({
 function IntegerField({
   id,
   label,
-  hint,
   unit,
   value,
   min = 0,
@@ -67,7 +63,6 @@ function IntegerField({
 }: {
   id: string;
   label: string;
-  hint: string;
   unit?: string;
   value: number;
   min?: number;
@@ -81,31 +76,27 @@ function IntegerField({
   };
 
   return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between gap-3">
-        <label htmlFor={id} className="text-sm font-semibold text-slate-900">
-          {label}
-        </label>
-        <div className="relative flex items-center shrink-0">
-          <input
-            id={id}
-            type="text"
-            inputMode="numeric"
-            value={value}
-            onChange={(e) => handleNumericChange(e.target.value)}
-            className={`w-36 pl-3 ${
-              unit ? 'pr-12' : 'pr-3'
-            } py-2 text-right font-mono text-sm font-semibold tabular-nums text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-slate-900 focus:bg-white transition-colors`}
-          />
-          {unit && (
-            <span className="absolute right-3 text-xs font-mono text-slate-400 pointer-events-none">
-              {unit}
-            </span>
-          )}
-        </div>
+    <div className="flex items-center justify-between gap-3">
+      <label htmlFor={id} className="text-sm font-semibold text-slate-900">
+        {label}
+      </label>
+      <div className="relative flex items-center shrink-0">
+        <input
+          id={id}
+          type="text"
+          inputMode="numeric"
+          value={value}
+          onChange={(e) => handleNumericChange(e.target.value)}
+          className={`w-36 pl-3 ${
+            unit ? 'pr-12' : 'pr-3'
+          } py-2 text-right font-mono text-sm font-semibold tabular-nums text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-slate-900 focus:bg-white transition-colors`}
+        />
+        {unit && (
+          <span className="absolute right-3 text-xs font-mono text-slate-400 pointer-events-none">
+            {unit}
+          </span>
+        )}
       </div>
-
-      <div className="text-xs text-slate-500 truncate">{hint}</div>
     </div>
   );
 }
@@ -123,7 +114,7 @@ export function InputSidebar({ inputs, onChange }: InputSidebarProps) {
 
   return (
     <aside className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
-      <div className="space-y-4">
+      <div className="space-y-3.5">
         <div className="text-xs font-semibold tracking-wide text-slate-500">
           Calculator Parameters
         </div>
@@ -131,7 +122,6 @@ export function InputSidebar({ inputs, onChange }: InputSidebarProps) {
         <CurrencyField
           id="param-salary"
           label="Salary"
-          hint="OCBC S$1.8k+ · UOB S$1.6k+"
           value={inputs.monthlySalary}
           onChange={(v) => update('monthlySalary', v)}
         />
@@ -139,7 +129,6 @@ export function InputSidebar({ inputs, onChange }: InputSidebarProps) {
         <CurrencyField
           id="param-prev-balance"
           label="Previous Month Balance"
-          hint="Baseline for OCBC Save (+S$500)"
           value={inputs.previousMonthBalance}
           onChange={(v) => update('previousMonthBalance', v)}
         />
@@ -147,7 +136,6 @@ export function InputSidebar({ inputs, onChange }: InputSidebarProps) {
         <CurrencyField
           id="param-current-balance"
           label="Current Balance"
-          hint="End-of-month / current funds"
           value={inputs.currentBalance}
           onChange={(v) => update('currentBalance', v)}
         />
@@ -156,7 +144,6 @@ export function InputSidebar({ inputs, onChange }: InputSidebarProps) {
           <CurrencyField
             id="param-mab"
             label="Monthly Average Balance"
-            hint="Interest-bearing MAB / ADB"
             value={inputs.monthlyAverageBalance}
             onChange={(v) => update('monthlyAverageBalance', v)}
             rightAction={
@@ -207,17 +194,15 @@ export function InputSidebar({ inputs, onChange }: InputSidebarProps) {
         <CurrencyField
           id="param-card-spend"
           label="Credit Card Spend"
-          hint="OCBC & UOB S$500+ · DBS any"
           value={inputs.monthlyCardSpend}
           onChange={(v) => update('monthlyCardSpend', v)}
         />
       </div>
 
-      <div className="space-y-4 pt-4 border-t border-slate-200">
+      <div className="space-y-3.5 pt-4 border-t border-slate-200">
         <CurrencyField
           id="param-insurance"
           label="Insurance"
-          hint="OCBC Insure & DBS category (> S$0)"
           value={inputs.monthlyInsurance}
           onChange={(v) => update('monthlyInsurance', v)}
         />
@@ -225,7 +210,6 @@ export function InputSidebar({ inputs, onChange }: InputSidebarProps) {
         <CurrencyField
           id="param-investments"
           label="Investments"
-          hint="OCBC Invest & DBS category (> S$0)"
           value={inputs.monthlyInvestments}
           onChange={(v) => update('monthlyInvestments', v)}
         />
@@ -233,7 +217,6 @@ export function InputSidebar({ inputs, onChange }: InputSidebarProps) {
         <IntegerField
           id="param-giro"
           label="GIRO"
-          hint="UOB One requires 3+ debits/mo"
           unit="/ mo"
           value={inputs.giroCount}
           min={0}
@@ -244,7 +227,6 @@ export function InputSidebar({ inputs, onChange }: InputSidebarProps) {
         <CurrencyField
           id="param-homeloan"
           label="Home Loan"
-          hint="DBS Multiplier category & volume"
           value={inputs.monthlyHomeLoan}
           onChange={(v) => update('monthlyHomeLoan', v)}
         />
@@ -252,7 +234,6 @@ export function InputSidebar({ inputs, onChange }: InputSidebarProps) {
         <IntegerField
           id="param-age"
           label="Age"
-          hint="DBS 18–29 tier · UOB fee waiver < 26"
           unit="yrs"
           value={inputs.age}
           min={0}

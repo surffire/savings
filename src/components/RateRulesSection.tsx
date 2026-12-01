@@ -15,23 +15,6 @@ export function RateRulesSection({
 }: RateRulesSectionProps) {
   const { ocbc, dbs, uob } = rateConfig;
   const ocbcTotalCap = ocbc.tier1Cap + ocbc.tier2Size;
-  const ocbcMaxTier1 =
-    ocbc.baseRatePct +
-    ocbc.rates.salary[0] +
-    ocbc.rates.save[0] +
-    ocbc.rates.spend[0] +
-    ocbc.rates.insure[0] +
-    ocbc.rates.invest[0] +
-    ocbc.rates.grow[0];
-  const ocbcMaxTier2 =
-    ocbc.baseRatePct +
-    ocbc.rates.salary[1] +
-    ocbc.rates.save[1] +
-    ocbc.rates.spend[1] +
-    ocbc.rates.insure[1] +
-    ocbc.rates.invest[1] +
-    ocbc.rates.grow[1];
-
   const uobT2End = uob.tier1Cap + uob.tier2Size;
   const uobT3End = uobT2End + uob.tier3Size;
 
@@ -45,46 +28,46 @@ export function RateRulesSection({
   }> = [
     {
       bankId: 'ocbc',
-      name: 'OCBC 360 Account',
+      name: '360 Account',
       url: 'https://www.ocbc.com/personal-banking/deposits/360-savings-account',
       cap: `First S$${ocbcTotalCap.toLocaleString()} (S$${(ocbc.tier1Cap / 1000).toFixed(0)}k + S$${(ocbc.tier2Size / 1000).toFixed(0)}k tiers)`,
-      headline: `Up to ${ocbcMaxTier1.toFixed(2)}% (first S$${(ocbc.tier1Cap / 1000).toFixed(0)}k) / ${ocbcMaxTier2.toFixed(2)}% (next S$${(ocbc.tier2Size / 1000).toFixed(0)}k)`,
+      headline: `Bonus interest across 6 qualifying categories up to S$${ocbcTotalCap.toLocaleString()}`,
       bullets: [
-        `Base interest: ${ocbc.baseRatePct.toFixed(2)}% p.a. across entire account balance.`,
-        `Salary (S$${ocbc.minSalary.toLocaleString()}+/mo): +${ocbc.rates.salary[0].toFixed(2)}% on first S$${(ocbc.tier1Cap / 1000).toFixed(0)}k, +${ocbc.rates.salary[1].toFixed(2)}% on next S$${(ocbc.tier2Size / 1000).toFixed(0)}k.`,
-        `Save (ADB increase >= S$500/mo): +${ocbc.rates.save[0].toFixed(2)}% on first S$${(ocbc.tier1Cap / 1000).toFixed(0)}k, +${ocbc.rates.save[1].toFixed(2)}% on next S$${(ocbc.tier2Size / 1000).toFixed(0)}k.`,
-        `Spend (S$${ocbc.minSpend.toLocaleString()}+/mo on OCBC cards): +${ocbc.rates.spend[0].toFixed(2)}% / +${ocbc.rates.spend[1].toFixed(2)}%.`,
-        `Insure & Invest: +${ocbc.rates.insure[0].toFixed(2)}% / +${ocbc.rates.insure[1].toFixed(2)}% (Insure) and +${ocbc.rates.invest[0].toFixed(2)}% / +${ocbc.rates.invest[1].toFixed(2)}% (Invest).`,
-        `Grow (ADB >= S$${ocbc.growMinBalance.toLocaleString()}): +${ocbc.rates.grow[0].toFixed(2)}% / +${ocbc.rates.grow[1].toFixed(2)}%.`,
+        'Base interest applies across entire account balance.',
+        `Salary: Credit your salary of at least S$${ocbc.minSalary.toLocaleString()} through GIRO/FAST/PayNow via GIRO/PayNow via FAST.`,
+        'Save: Increase your average daily balance by at least S$500 monthly.',
+        `Spend: Charge at least S$${ocbc.minSpend.toLocaleString()} to selected OCBC Credit Cards each month.`,
+        `Insure: Purchase any one eligible insurance product from OCBC — Regular Premium: Protection/Legacy/Investment Linked Policy (min. S$${ocbc.minInsureAnnual.toLocaleString()} annual premium), Regular Premium: Endowment/Retirement (min. S$4,000 annual premium), or Single Premium Insurance (min. S$20,000).`,
+        `Invest: Purchase any one eligible investment product from OCBC — Unit Trusts (min. S$${ocbc.minInvest.toLocaleString()}), Structured Deposits (min. S$${ocbc.minInvest.toLocaleString()}), or Bonds and structured products (min. S$200,000).`,
+        `Grow: Maintain an average daily balance of at least S$${ocbc.growMinBalance.toLocaleString()}.`,
       ],
     },
     {
       bankId: 'dbs',
-      name: 'DBS Multiplier Account',
+      name: 'Multiplier Account',
       url: 'https://www.dbs.com.sg/personal/accounts/multiplier',
       cap: `S$${dbs.capOneCategory.toLocaleString()} (1 category) · S$${dbs.capTwoPlusCategories.toLocaleString()} (2+ categories)`,
-      headline: `${dbs.grid.low[0].toFixed(2)}% to ${dbs.grid.high[2].toFixed(2)}% p.a. based on monthly volume & categories`,
+      headline: 'Tiered interest based on monthly transaction volume & active categories',
       bullets: [
         `Requires Income credit (Salary, Dividends, or CPF LIFE) plus 1+ category totaling >= S$${dbs.minTotalTransactions.toLocaleString()}/mo.`,
         'Categories: Credit Card / PayLah! retail spend, Home Loan, Insurance, and Investments.',
-        `S$${dbs.minTotalTransactions.toLocaleString()}–<S$${dbs.midTotalTransactions.toLocaleString()}: ${dbs.grid.low[0].toFixed(2)}% (1 cat), ${dbs.grid.low[1].toFixed(2)}% (2 cats), ${dbs.grid.low[2].toFixed(2)}% (3+ cats).`,
-        `S$${dbs.midTotalTransactions.toLocaleString()}–<S$${dbs.highTotalTransactions.toLocaleString()}: ${dbs.grid.mid[0].toFixed(2)}% (1 cat), ${dbs.grid.mid[1].toFixed(2)}% (2 cats), ${dbs.grid.mid[2].toFixed(2)}% (3+ cats).`,
-        `S$${dbs.highTotalTransactions.toLocaleString()}+: ${dbs.grid.high[0].toFixed(2)}% (1 cat), ${dbs.grid.high[1].toFixed(2)}% (2 cats), ${dbs.grid.high[2].toFixed(2)}% (3+ cats).`,
-        `Age 18–29 exception: ${dbs.youngAdultRatePct.toFixed(2)}% p.a. on first S$${dbs.youngAdultCap.toLocaleString()} with any Card/PayLah! spend.`,
+        'Insurance: All Manulife Regular, Flexible and Single Premium policies distributed by DBS/POSB purchased after Multiplier Account is opened (no minimum premium required).',
+        'Investments: Unit Trust Lump-sum, DBS Invest-Saver or RSP, digiPortfolio (new portfolio: min. S$1,000 lump sum; RSPs from S$100 for first 12 months), Online Equities Trade, and new Bonds & Structured Products (Bonds excl. SSB/SGS, Structured Deposit, Currency Linked Investments, Structured Notes).',
+        `Monthly volume tiers: S$${dbs.minTotalTransactions.toLocaleString()}–<S$${dbs.midTotalTransactions.toLocaleString()}, S$${dbs.midTotalTransactions.toLocaleString()}–<S$${dbs.highTotalTransactions.toLocaleString()}, and S$${dbs.highTotalTransactions.toLocaleString()}+.`,
+        `Age 18–29 exception: Qualifies on first S$${dbs.youngAdultCap.toLocaleString()} with any Card/PayLah! spend (no income required).`,
       ],
     },
     {
       bankId: 'uob',
-      name: 'UOB One Account',
+      name: 'One Account',
       url: 'https://www.uob.com.sg/personal/save/everyday-accounts/one-account.page',
       cap: `Up to S$${uobT3End.toLocaleString()} (Salary) · S$${uobT2End.toLocaleString()} (${uob.requiredGiroCount} GIROs)`,
-      headline: `${uob.routes.spendAndSalary[0].toFixed(2)}% to ${Math.max(...uob.routes.spendAndSalary).toFixed(2)}% p.a. progressive tiers`,
+      headline: `Spend min. S$${uob.minSpend.toLocaleString()} monthly + Salary credit or ${uob.requiredGiroCount} GIRO debits`,
       bullets: [
-        `Mandatory base criteria: Minimum S$${uob.minSpend.toLocaleString()}/mo eligible UOB credit/debit card spend.`,
-        `Card Spend only: ${uob.routes.spendOnly[0].toFixed(2)}% p.a. on first S$${uob.tier1Cap.toLocaleString()}.`,
-        `Card Spend + ${uob.requiredGiroCount} GIRO debits: ${uob.routes.spendAndGiro[0].toFixed(2)}% on first S$${(uob.tier1Cap / 1000).toFixed(0)}k, ${uob.routes.spendAndGiro[1].toFixed(2)}% on next S$${(uob.tier2Size / 1000).toFixed(0)}k (up to S$${(uobT2End / 1000).toFixed(0)}k).`,
-        `Card Spend + Salary (>= S$${uob.minSalary.toLocaleString()}/mo): ${uob.routes.spendAndSalary[0].toFixed(2)}% (first S$${(uob.tier1Cap / 1000).toFixed(0)}k), ${uob.routes.spendAndSalary[1].toFixed(2)}% (next S$${(uob.tier2Size / 1000).toFixed(0)}k), ${uob.routes.spendAndSalary[2].toFixed(2)}% (next S$${(uob.tier3Size / 1000).toFixed(0)}k).`,
-        `Excess balances earn ${uob.routes.spendAndSalary[3].toFixed(2)}%; S$${uob.fallBelowFeeMonthly}/mo fee applies if ADB < S$${uob.fallBelowThreshold.toLocaleString()} (waived under age 26).`,
+        `Spend: Spend min. S$${uob.minSpend.toLocaleString()} monthly on an eligible UOB credit/debit card (bonus applies on first S$${uob.tier1Cap.toLocaleString()}).`,
+        `a) Salary Credit: Credit min. salary of S$${uob.minSalary.toLocaleString()} monthly into your UOB One Account (bonus tiers up to S$${uobT3End.toLocaleString()}).`,
+        `b) GIRO Debits: Or make ${uob.requiredGiroCount} GIRO debit transactions per month (bonus tiers up to S$${uobT2End.toLocaleString()}).`,
+        `Excess balances earn base rate; S$${uob.fallBelowFeeMonthly}/mo fee applies if ADB < S$${uob.fallBelowThreshold.toLocaleString()} (waived under age 26).`,
       ],
     },
   ];

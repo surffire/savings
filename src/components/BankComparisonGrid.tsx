@@ -91,8 +91,15 @@ export function BankComparisonGrid({
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 pt-5">
           <div>
             <div className="text-xs text-slate-500">Top Single Account</div>
-            <div className="mt-1 font-display text-base sm:text-lg font-bold text-slate-900 truncate">
-              {balance > 0 ? bestSingle.accountName : 'Enter balance'}
+            <div className="mt-1 flex items-center gap-2 font-display text-base sm:text-lg font-bold text-slate-900 truncate">
+              {balance > 0 ? (
+                <>
+                  <BankLogo bankId={bestSingle.bankId} height={16} />
+                  <span className="truncate">{bestSingle.accountName}</span>
+                </>
+              ) : (
+                'Enter balance'
+              )}
             </div>
             <div className="mt-0.5 text-xs text-emerald-700 font-medium tabular-nums">
               {annualGapVsSecond >= 1

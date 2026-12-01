@@ -94,8 +94,8 @@ const OCBC_CATEGORIES: Array<{
   { key: 'salary', label: 'Salary', hint: 'Credit salary >= min' },
   { key: 'save', label: 'Save', hint: 'Grow ADB >= S$500/mo' },
   { key: 'spend', label: 'Spend', hint: 'Charge >= min on card' },
-  { key: 'insure', label: 'Insure', hint: 'Eligible insurance' },
-  { key: 'invest', label: 'Invest', hint: 'Eligible investment' },
+  { key: 'insure', label: 'Insure', hint: 'Eligible insurance >= min' },
+  { key: 'invest', label: 'Invest', hint: 'Eligible invest >= min' },
   { key: 'grow', label: 'Grow', hint: 'ADB >= Grow min' },
 ];
 
@@ -306,7 +306,7 @@ export function RateConfigPage({
             <BankLogo bankId="ocbc" height={22} />
             <div>
               <h2 className="font-display text-lg font-bold text-slate-900">
-                OCBC 360 Account Parameters
+                360 Account Parameters
               </h2>
               <p className="text-xs text-slate-500">
                 Bonus interest percentages stack on top of the base rate up to S${ocbcTotalCap.toLocaleString()}
@@ -374,7 +374,7 @@ export function RateConfigPage({
         </div>
 
         {/* OCBC Qualifying Thresholds */}
-        <div className="pt-4 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="pt-4 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <CurrencyThresholdInput
             id="ocbc-tier1-cap"
             label="First Tier Cap"
@@ -404,6 +404,20 @@ export function RateConfigPage({
             onChange={(val) => updateOCBC({ minSpend: val })}
           />
           <CurrencyThresholdInput
+            id="ocbc-min-insure"
+            label="Min Insure (/yr)"
+            value={config.ocbc.minInsureAnnual}
+            step={500}
+            onChange={(val) => updateOCBC({ minInsureAnnual: val })}
+          />
+          <CurrencyThresholdInput
+            id="ocbc-min-invest"
+            label="Min Invest"
+            value={config.ocbc.minInvest}
+            step={5000}
+            onChange={(val) => updateOCBC({ minInvest: val })}
+          />
+          <CurrencyThresholdInput
             id="ocbc-grow-min"
             label="Grow Min ADB"
             value={config.ocbc.growMinBalance}
@@ -420,7 +434,7 @@ export function RateConfigPage({
             <BankLogo bankId="dbs" height={22} />
             <div>
               <h2 className="font-display text-lg font-bold text-slate-900">
-                DBS Multiplier Account Parameters
+                Multiplier Account Parameters
               </h2>
               <p className="text-xs text-slate-500">
                 Total interest grid by monthly eligible transaction volume and active categories
@@ -577,7 +591,7 @@ export function RateConfigPage({
             <BankLogo bankId="uob" height={22} />
             <div>
               <h2 className="font-display text-lg font-bold text-slate-900">
-                UOB One Account Parameters
+                One Account Parameters
               </h2>
               <p className="text-xs text-slate-500">
                 Total progressive interest rates by Monthly Average Balance (MAB) and qualifying route

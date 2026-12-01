@@ -111,7 +111,7 @@ export default function App() {
                 <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500">
                   <span>Singapore SGD Savings</span>
                   <span aria-hidden="true">·</span>
-                  <span>OCBC 360 vs DBS Multiplier vs UOB One</span>
+                  <span>OCBC · DBS · UOB</span>
                   <span aria-hidden="true">·</span>
                   <button
                     type="button"
@@ -173,7 +173,7 @@ export default function App() {
       <footer className="border-t border-slate-200 bg-white mt-8">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-500">
           <span>
-            Savings Account Interest Calculator — Independent savings interest comparison for OCBC 360, DBS Multiplier, and UOB One.
+            Savings Account Interest Calculator — Independent savings interest comparison across OCBC, DBS, and UOB.
           </span>
           <span>
             Calculations use your configured rate tables ({isCustomized ? 'custom' : 'default'}); verify official bank terms before applying.
