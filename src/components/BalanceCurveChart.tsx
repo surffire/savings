@@ -124,7 +124,7 @@ export function BalanceCurveChart({ inputs, rateConfig }: BalanceCurveChartProps
             Yield Curve Across Account Balances
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Compare how bonus caps (DBS S$50k/S$100k, OCBC S$100k + S$250k Grow, UOB S$150k) affect your return from S$10k to S$300k
+            Compare how bonus caps (DBS $50k/$100k, OCBC $100k + $250k Grow, UOB $150k) affect your return from $10k to $300k
           </p>
         </div>
 
@@ -153,7 +153,7 @@ export function BalanceCurveChart({ inputs, rateConfig }: BalanceCurveChartProps
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Annual Interest (S$)
+            Annual Interest ($)
           </button>
         </div>
       </div>
@@ -228,8 +228,8 @@ export function BalanceCurveChart({ inputs, rateConfig }: BalanceCurveChartProps
                   {metric === 'eir'
                     ? `${val.toFixed(1)}%`
                     : val >= 1000
-                    ? `S$${(val / 1000).toFixed(1).replace(/\.0$/, '')}k`
-                    : `S$${val}`}
+                    ? `$${(val / 1000).toFixed(1).replace(/\.0$/, '')}k`
+                    : `$${val}`}
                 </text>
               </g>
             );
@@ -254,7 +254,7 @@ export function BalanceCurveChart({ inputs, rateConfig }: BalanceCurveChartProps
                   textAnchor="middle"
                   className="fill-slate-500 text-[11px] font-mono tabular-nums"
                 >
-                  S${bal / 1000}k
+                  ${bal / 1000}k
                 </text>
               </g>
             );

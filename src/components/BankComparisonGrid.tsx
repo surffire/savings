@@ -134,7 +134,7 @@ export function BankComparisonGrid({
               <span className="text-xs font-sans font-normal text-slate-500 ml-1">p.a.</span>
             </div>
             <div className="mt-0.5 text-xs text-slate-500 tabular-nums">
-              Next S$1 earns {bestSingle.marginalRatePct.toFixed(2)}% p.a.
+              Next $1 earns {bestSingle.marginalRatePct.toFixed(2)}% p.a.
             </div>
           </div>
 
@@ -148,7 +148,7 @@ export function BankComparisonGrid({
                       : splitAllocation.upliftVsBestSingle / 12,
                     displayPeriod === 'monthly' ? 2 : 0
                   )}`
-                : 'S$0'}
+                : '$0'}
             </div>
             <div className="mt-0.5 text-xs text-slate-500">
               {splitAllocation.upliftVsBestSingle > 0
@@ -240,7 +240,7 @@ export function BankComparisonGrid({
 
                   {bank.monthlyFee > 0 && (
                     <div className="mt-2 text-xs font-medium text-amber-700">
-                      Note: S${bank.monthlyFee}/mo fall-below fee applies under S$1,000 balance (age 26+).
+                      Note: ${bank.monthlyFee}/mo fall-below fee applies under $1,000 balance (age 26+).
                     </div>
                   )}
                 </div>
@@ -283,13 +283,15 @@ export function BankComparisonGrid({
                           </div>
                         </div>
                       </div>
-                      <span
-                        className={`font-mono text-[11px] tabular-nums whitespace-nowrap shrink-0 ${
-                          c.met ? 'text-slate-900 font-medium' : 'text-slate-400'
-                        }`}
-                      >
-                        {c.bonusLabel}
-                      </span>
+                      {c.bonusLabel && (
+                        <span
+                          className={`font-mono text-[11px] tabular-nums whitespace-nowrap shrink-0 ${
+                            c.met ? 'text-slate-900 font-medium' : 'text-slate-400'
+                          }`}
+                        >
+                          {c.bonusLabel}
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>

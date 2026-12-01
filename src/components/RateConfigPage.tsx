@@ -88,7 +88,7 @@ function CurrencyThresholdInput({
       </label>
       <div className="relative flex items-center shrink-0">
         <span className="absolute left-2.5 text-xs font-mono text-slate-400 pointer-events-none">
-          S$
+          $
         </span>
         <input
           id={id}
@@ -242,32 +242,32 @@ export function RateConfigPage({
     {
       key: 'salary',
       label: 'Salary',
-      sublabel: `>= S$${config.ocbc.minSalary.toLocaleString()}/mo`,
+      sublabel: `>= $${config.ocbc.minSalary.toLocaleString()}/mo`,
     },
     {
       key: 'save',
       label: 'Save',
-      sublabel: '+S$500/mo ADB',
+      sublabel: '+$500/mo ADB',
     },
     {
       key: 'spend',
       label: 'Spend',
-      sublabel: `>= S$${config.ocbc.minSpend.toLocaleString()}/mo`,
+      sublabel: `>= $${config.ocbc.minSpend.toLocaleString()}/mo`,
     },
     {
       key: 'insure',
       label: 'Insure',
-      sublabel: `>= S$${config.ocbc.minInsureAnnual.toLocaleString()}/yr`,
+      sublabel: `>= $${config.ocbc.minInsureAnnual.toLocaleString()}/yr`,
     },
     {
       key: 'invest',
       label: 'Invest',
-      sublabel: `>= S$${config.ocbc.minInvest.toLocaleString()}`,
+      sublabel: `>= $${config.ocbc.minInvest.toLocaleString()}`,
     },
     {
       key: 'grow',
       label: 'Grow',
-      sublabel: `>= S$${config.ocbc.growMinBalance.toLocaleString()} ADB`,
+      sublabel: `>= $${config.ocbc.growMinBalance.toLocaleString()} ADB`,
     },
   ];
 
@@ -278,13 +278,13 @@ export function RateConfigPage({
   }> = [
     {
       tierIdx: 0,
-      title: `First S$${config.ocbc.tier1Cap.toLocaleString()}`,
-      range: `S$0 – S$${config.ocbc.tier1Cap.toLocaleString()}`,
+      title: `First $${config.ocbc.tier1Cap.toLocaleString()}`,
+      range: `$0 – $${config.ocbc.tier1Cap.toLocaleString()}`,
     },
     {
       tierIdx: 1,
-      title: `Next S$${config.ocbc.tier2Size.toLocaleString()}`,
-      range: `S$${(config.ocbc.tier1Cap + 1).toLocaleString()} – S$${ocbcTotalCap.toLocaleString()}`,
+      title: `Next $${config.ocbc.tier2Size.toLocaleString()}`,
+      range: `$${(config.ocbc.tier1Cap + 1).toLocaleString()} – $${ocbcTotalCap.toLocaleString()}`,
     },
   ];
 
@@ -296,17 +296,17 @@ export function RateConfigPage({
     {
       catIdx: 0,
       label: 'Income + 1 Category',
-      sublabel: `First S$${config.dbs.capOneCategory.toLocaleString()}`,
+      sublabel: `First $${config.dbs.capOneCategory.toLocaleString()}`,
     },
     {
       catIdx: 1,
       label: 'Income + 2 Categories',
-      sublabel: `First S$${config.dbs.capTwoPlusCategories.toLocaleString()}`,
+      sublabel: `First $${config.dbs.capTwoPlusCategories.toLocaleString()}`,
     },
     {
       catIdx: 2,
       label: 'Income + 3+ Categories',
-      sublabel: `First S$${config.dbs.capTwoPlusCategories.toLocaleString()}`,
+      sublabel: `First $${config.dbs.capTwoPlusCategories.toLocaleString()}`,
     },
   ];
 
@@ -316,15 +316,15 @@ export function RateConfigPage({
   }> = [
     {
       key: 'low',
-      title: `S$${config.dbs.minTotalTransactions.toLocaleString()} – <S$${config.dbs.midTotalTransactions.toLocaleString()}`,
+      title: `$${config.dbs.minTotalTransactions.toLocaleString()} – <$${config.dbs.midTotalTransactions.toLocaleString()}`,
     },
     {
       key: 'mid',
-      title: `S$${config.dbs.midTotalTransactions.toLocaleString()} – <S$${config.dbs.highTotalTransactions.toLocaleString()}`,
+      title: `$${config.dbs.midTotalTransactions.toLocaleString()} – <$${config.dbs.highTotalTransactions.toLocaleString()}`,
     },
     {
       key: 'high',
-      title: `S$${config.dbs.highTotalTransactions.toLocaleString()}+`,
+      title: `$${config.dbs.highTotalTransactions.toLocaleString()}+`,
     },
   ];
 
@@ -332,17 +332,17 @@ export function RateConfigPage({
     {
       key: 'spendOnly' as const,
       label: 'Card Spend Only',
-      sublabel: `>= S$${config.uob.minSpend.toLocaleString()}/mo spend`,
+      sublabel: `>= $${config.uob.minSpend.toLocaleString()}/mo spend`,
     },
     {
       key: 'spendAndGiro' as const,
       label: `Spend + ${config.uob.requiredGiroCount} GIROs`,
-      sublabel: `>= S$${config.uob.minSpend.toLocaleString()}/mo + ${config.uob.requiredGiroCount} GIROs`,
+      sublabel: `>= $${config.uob.minSpend.toLocaleString()}/mo + ${config.uob.requiredGiroCount} GIROs`,
     },
     {
       key: 'spendAndSalary' as const,
       label: 'Spend + Salary',
-      sublabel: `>= S$${config.uob.minSpend.toLocaleString()}/mo + S$${config.uob.minSalary.toLocaleString()}/mo`,
+      sublabel: `>= $${config.uob.minSpend.toLocaleString()}/mo + $${config.uob.minSalary.toLocaleString()}/mo`,
     },
   ];
 
@@ -353,23 +353,23 @@ export function RateConfigPage({
   }> = [
     {
       idx: 0,
-      title: `First S$${config.uob.tier1Cap.toLocaleString()}`,
-      range: `S$0 – S$${config.uob.tier1Cap.toLocaleString()}`,
+      title: `First $${config.uob.tier1Cap.toLocaleString()}`,
+      range: `$0 – $${config.uob.tier1Cap.toLocaleString()}`,
     },
     {
       idx: 1,
-      title: `Next S$${config.uob.tier2Size.toLocaleString()}`,
-      range: `S$${(config.uob.tier1Cap + 1).toLocaleString()} – S$${uobTier2End.toLocaleString()}`,
+      title: `Next $${config.uob.tier2Size.toLocaleString()}`,
+      range: `$${(config.uob.tier1Cap + 1).toLocaleString()} – $${uobTier2End.toLocaleString()}`,
     },
     {
       idx: 2,
-      title: `Next S$${config.uob.tier3Size.toLocaleString()}`,
-      range: `S$${(uobTier2End + 1).toLocaleString()} – S$${uobTier3End.toLocaleString()}`,
+      title: `Next $${config.uob.tier3Size.toLocaleString()}`,
+      range: `$${(uobTier2End + 1).toLocaleString()} – $${uobTier3End.toLocaleString()}`,
     },
     {
       idx: 3,
-      title: `Above S$${uobTier3End.toLocaleString()}`,
-      range: `S$${(uobTier3End + 1).toLocaleString()}+`,
+      title: `Above $${uobTier3End.toLocaleString()}`,
+      range: `$${(uobTier3End + 1).toLocaleString()}+`,
     },
   ];
 

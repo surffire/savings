@@ -32,7 +32,7 @@ function CurrencyField({
         </label>
         <div className="relative flex items-center shrink-0">
           <span className="absolute left-3 text-xs font-mono font-medium text-slate-500 pointer-events-none">
-            S$
+            $
           </span>
           <input
             id={id}
@@ -186,7 +186,7 @@ export function InputSidebar({ inputs, onChange }: InputSidebarProps) {
             >
               {mabDelta >= 0 ? '+' : '-'}
               {formatCurrencySGD(Math.abs(mabDelta))}
-              {ocbcSaveMet ? ' · Save met' : ' · < S$500'}
+              {ocbcSaveMet ? ' · Save met' : ' · < $500'}
             </span>
           </div>
         </div>

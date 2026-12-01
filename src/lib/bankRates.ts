@@ -257,12 +257,12 @@ export const DEFAULT_INPUTS: CalculatorInputs = {
 };
 
 const STANDARD_BRACKETS: Array<{ label: string; min: number; max: number | null }> = [
-  { label: 'First S$50,000', min: 0, max: 50000 },
-  { label: 'S$50,001 – S$75,000', min: 50000, max: 75000 },
-  { label: 'S$75,001 – S$100,000', min: 75000, max: 100000 },
-  { label: 'S$100,001 – S$125,000', min: 100000, max: 125000 },
-  { label: 'S$125,001 – S$150,000', min: 125000, max: 150000 },
-  { label: 'Above S$150,000', min: 150000, max: null },
+  { label: 'First $50,000', min: 0, max: 50000 },
+  { label: '$50,001 – $75,000', min: 50000, max: 75000 },
+  { label: '$75,001 – $100,000', min: 75000, max: 100000 },
+  { label: '$100,001 – $125,000', min: 100000, max: 125000 },
+  { label: '$125,001 – $150,000', min: 125000, max: 150000 },
+  { label: 'Above $150,000', min: 150000, max: null },
 ];
 
 function computeSliceInterest(
@@ -375,77 +375,77 @@ export function calculateOCBC360(
 
   const activeRouteSummary =
     activeCategories.length > 0
-      ? `${activeCategories.join(' + ')} active (S$${(tier2End / 1000).toFixed(0)}k bonus cap)`
+      ? `${activeCategories.join(' + ')} active ($${(tier2End / 1000).toFixed(0)}k bonus cap)`
       : 'Base interest only (no bonus categories met)';
 
   const criteria: CriteriaItem[] = [
     {
       id: 'ocbc-salary',
       label: 'Salary',
-      requirement: `Credit at least S$${cfg.minSalary.toLocaleString()} via GIRO/FAST/PayNow`,
+      requirement: `Credit at least $${cfg.minSalary.toLocaleString()} via GIRO/FAST/PayNow`,
       met: hasSalary,
-      bonusLabel: `+${cfg.rates.salary[0].toFixed(2)}% / +${cfg.rates.salary[1].toFixed(2)}%`,
+      bonusLabel: '',
     },
     {
       id: 'ocbc-save',
       label: 'Save',
-      requirement: `Increase ADB by >= S$500 monthly (${mabIncrease >= 0 ? '+' : '-'}S$${Math.abs(Math.round(mabIncrease)).toLocaleString()})`,
+      requirement: `Increase ADB by >= $500 monthly (${mabIncrease >= 0 ? '+' : '-'}$${Math.abs(Math.round(mabIncrease)).toLocaleString()})`,
       met: hasSave,
-      bonusLabel: `+${cfg.rates.save[0].toFixed(2)}% / +${cfg.rates.save[1].toFixed(2)}%`,
+      bonusLabel: '',
     },
     {
       id: 'ocbc-spend',
       label: 'Spend',
-      requirement: `Charge >= S$${cfg.minSpend.toLocaleString()} to selected OCBC Credit Cards`,
+      requirement: `Charge >= $${cfg.minSpend.toLocaleString()} to selected OCBC Credit Cards`,
       met: hasSpend,
-      bonusLabel: `+${cfg.rates.spend[0].toFixed(2)}% / +${cfg.rates.spend[1].toFixed(2)}%`,
+      bonusLabel: '',
     },
     {
       id: 'ocbc-insure',
       label: 'Insure',
-      requirement: `Min. S$${cfg.minInsureAnnual.toLocaleString()}/yr premium (S$4k Endowment / S$20k Single)`,
+      requirement: `Min. $${cfg.minInsureAnnual.toLocaleString()}/yr premium ($4k Endowment / $20k Single)`,
       met: hasInsure,
-      bonusLabel: `+${cfg.rates.insure[0].toFixed(2)}% / +${cfg.rates.insure[1].toFixed(2)}%`,
+      bonusLabel: '',
     },
     {
       id: 'ocbc-invest',
       label: 'Invest',
-      requirement: `Min. S$${cfg.minInvest.toLocaleString()} Unit Trusts/Structured Deposits (S$200k Bonds)`,
+      requirement: `Min. $${cfg.minInvest.toLocaleString()} Unit Trusts/Structured Deposits ($200k Bonds)`,
       met: hasInvest,
-      bonusLabel: `+${cfg.rates.invest[0].toFixed(2)}% / +${cfg.rates.invest[1].toFixed(2)}%`,
+      bonusLabel: '',
     },
     {
       id: 'ocbc-grow',
       label: 'Grow',
-      requirement: `Maintain ADB of at least S$${cfg.growMinBalance.toLocaleString()}`,
+      requirement: `Maintain ADB of at least $${cfg.growMinBalance.toLocaleString()}`,
       met: hasGrow,
-      bonusLabel: `+${cfg.rates.grow[0].toFixed(2)}% / +${cfg.rates.grow[1].toFixed(2)}%`,
+      bonusLabel: '',
     },
   ];
 
   let nextActionTip = 'All core everyday tiers (Salary, Save, Spend) are active.';
   if (!hasSalary && inputs.monthlySalary > 0) {
     const gap = Math.ceil(cfg.minSalary - inputs.monthlySalary);
-    nextActionTip = `Salary is S$${gap.toLocaleString()} below the S$${cfg.minSalary.toLocaleString()} minimum.`;
+    nextActionTip = `Salary is $${gap.toLocaleString()} below the $${cfg.minSalary.toLocaleString()} minimum.`;
   } else if (!hasSalary) {
     const gain =
       Math.min(balance, tier1End) * (cfg.rates.salary[0] / 100) +
       Math.max(0, Math.min(balance, tier2End) - tier1End) * (cfg.rates.salary[1] / 100);
-    nextActionTip = `Crediting >= S$${cfg.minSalary.toLocaleString()}/mo salary adds +S$${Math.round(gain).toLocaleString()}/yr.`;
+    nextActionTip = `Crediting >= $${cfg.minSalary.toLocaleString()}/mo salary adds +$${Math.round(gain).toLocaleString()}/yr.`;
   } else if (!hasSpend) {
     const gap = Math.ceil(cfg.minSpend - inputs.monthlyCardSpend);
     const gain =
       Math.min(balance, tier1End) * (cfg.rates.spend[0] / 100) +
       Math.max(0, Math.min(balance, tier2End) - tier1End) * (cfg.rates.spend[1] / 100);
-    nextActionTip = `Spend S$${gap.toLocaleString()}/mo more on OCBC cards to add +S$${Math.round(gain).toLocaleString()}/yr.`;
+    nextActionTip = `Spend $${gap.toLocaleString()}/mo more on OCBC cards to add +$${Math.round(gain).toLocaleString()}/yr.`;
   } else if (!hasSave) {
     const needed = Math.ceil(500 - mabIncrease);
     const gain =
       Math.min(balance, tier1End) * (cfg.rates.save[0] / 100) +
       Math.max(0, Math.min(balance, tier2End) - tier1End) * (cfg.rates.save[1] / 100);
-    nextActionTip = `Raise Monthly Average Balance by S$${needed.toLocaleString()} over Previous Month Balance to unlock Save (+S$${Math.round(gain).toLocaleString()}/yr).`;
+    nextActionTip = `Raise Monthly Average Balance by $${needed.toLocaleString()} over Previous Month Balance to unlock Save (+$${Math.round(gain).toLocaleString()}/yr).`;
   } else if (balance > tier2End && !hasGrow) {
-    nextActionTip = `S$${(balance - tier2End).toLocaleString()} above the S$${(tier2End / 1000).toFixed(0)}k cap earns ${baseRate.toFixed(2)}% base rate unless MAB reaches S$${cfg.growMinBalance.toLocaleString()}.`;
+    nextActionTip = `$${(balance - tier2End).toLocaleString()} above the $${(tier2End / 1000).toFixed(0)}k cap earns ${baseRate.toFixed(2)}% base rate unless MAB reaches $${cfg.growMinBalance.toLocaleString()}.`;
   }
 
   const maxSecondTier =
@@ -510,7 +510,7 @@ export function calculateDBSMultiplier(
 
   let bonusRate = baseRate;
   let bonusCap = 0;
-  let activeRouteSummary = `Base interest only (Salary + 1 category >= S$${cfg.minTotalTransactions.toLocaleString()}/mo needed)`;
+  let activeRouteSummary = `Base interest only (Salary + 1 category >= $${cfg.minTotalTransactions.toLocaleString()}/mo needed)`;
 
   if (hasIncome && categoryCount >= 1 && totalTransactions >= cfg.minTotalTransactions) {
     bonusCap = categoryCount >= 2 ? cfg.capTwoPlusCategories : cfg.capOneCategory;
@@ -522,7 +522,7 @@ export function calculateDBSMultiplier(
     } else {
       bonusRate = cfg.grid.low[catIdx];
     }
-    activeRouteSummary = `Salary + ${categoryCount} ${categoryCount === 1 ? 'category' : 'categories'} · S$${Math.round(totalTransactions).toLocaleString()}/mo volume (S$${(bonusCap / 1000).toFixed(0)}k cap)`;
+    activeRouteSummary = `Salary + ${categoryCount} ${categoryCount === 1 ? 'category' : 'categories'} · $${Math.round(totalTransactions).toLocaleString()}/mo volume ($${(bonusCap / 1000).toFixed(0)}k cap)`;
   }
 
   if (isYoungAdult && hasCardCat) {
@@ -537,7 +537,7 @@ export function calculateDBSMultiplier(
     if (youngAdultInterest > standardInterestOnCap) {
       bonusRate = youngAdultRate;
       bonusCap = youngAdultCap;
-      activeRouteSummary = `Age 18–29 Young Adult tier (${youngAdultRate.toFixed(2)}% on first S$${(youngAdultCap / 1000).toFixed(0)}k)`;
+      activeRouteSummary = `Age 18–29 Young Adult tier (${youngAdultRate.toFixed(2)}% on first $${(youngAdultCap / 1000).toFixed(0)}k)`;
     }
   }
 
@@ -573,63 +573,63 @@ export function calculateDBSMultiplier(
       id: 'dbs-income',
       label: 'Salary / Income',
       requirement: isYoungAdult
-        ? 'Optional age 18–29; else Salary > S$0'
-        : 'Monthly salary > S$0',
+        ? 'Optional age 18–29; else Salary > $0'
+        : 'Monthly salary > $0',
       met: hasIncome || (isYoungAdult && hasCardCat),
-      bonusLabel: `S$${Math.round(totalIncome).toLocaleString()}/mo`,
+      bonusLabel: `$${Math.round(totalIncome).toLocaleString()}/mo`,
     },
     {
       id: 'dbs-card',
       label: 'Card / PayLah!',
-      requirement: 'Any eligible DBS card spend (> S$0)',
+      requirement: 'Any eligible DBS card spend (> $0)',
       met: hasCardCat,
-      bonusLabel: hasCardCat ? `S$${Math.round(inputs.monthlyCardSpend).toLocaleString()}/mo` : 'Inactive',
+      bonusLabel: hasCardCat ? `$${Math.round(inputs.monthlyCardSpend).toLocaleString()}/mo` : 'Inactive',
     },
     {
       id: 'dbs-homeloan',
       label: 'Home Loan',
-      requirement: 'DBS/POSB home loan (> S$0/mo)',
+      requirement: 'DBS/POSB home loan (> $0/mo)',
       met: hasHomeLoanCat,
-      bonusLabel: hasHomeLoanCat ? `S$${Math.round(inputs.monthlyHomeLoan).toLocaleString()}/mo` : 'Inactive',
+      bonusLabel: hasHomeLoanCat ? `$${Math.round(inputs.monthlyHomeLoan).toLocaleString()}/mo` : 'Inactive',
     },
     {
       id: 'dbs-insure',
       label: 'Insurance',
       requirement: 'Manulife Regular/Flexible/Single Premium via DBS/POSB (no min.)',
       met: hasInsureCat,
-      bonusLabel: hasInsureCat ? `S$${Math.round(inputs.monthlyInsurance).toLocaleString()}/mo` : 'Inactive',
+      bonusLabel: hasInsureCat ? `$${Math.round(inputs.monthlyInsurance).toLocaleString()}/mo` : 'Inactive',
     },
     {
       id: 'dbs-invest',
       label: 'Investments',
       requirement: 'Unit Trust, Invest-Saver/RSP, digiPortfolio, Equities, Bonds/Structured',
       met: hasInvestCat,
-      bonusLabel: hasInvestCat ? `S$${Math.round(inputs.monthlyInvestments).toLocaleString()}/mo` : 'Inactive',
+      bonusLabel: hasInvestCat ? `$${Math.round(inputs.monthlyInvestments).toLocaleString()}/mo` : 'Inactive',
     },
     {
       id: 'dbs-volume',
       label: 'Monthly Volume',
-      requirement: `Combined Income + Categories >= S$${cfg.minTotalTransactions.toLocaleString()}`,
+      requirement: `Combined Income + Categories >= $${cfg.minTotalTransactions.toLocaleString()}`,
       met: totalTransactions >= cfg.minTotalTransactions && hasIncome && categoryCount >= 1,
-      bonusLabel: `S$${Math.round(totalTransactions).toLocaleString()}/mo`,
+      bonusLabel: `$${Math.round(totalTransactions).toLocaleString()}/mo`,
     },
   ];
 
   let nextActionTip = 'Bonus tier active.';
   if (!hasIncome && !isYoungAdult) {
-    nextActionTip = `Credit salary (> S$0) plus 1 category to unlock ${cfg.grid.low[0].toFixed(2)}%+ p.a.`;
+    nextActionTip = `Credit salary (> $0) plus 1 category to unlock ${cfg.grid.low[0].toFixed(2)}%+ p.a.`;
   } else if (categoryCount === 0) {
-    nextActionTip = `Add any Credit Card Spend (> S$0) to unlock ${cfg.grid.low[0].toFixed(2)}%+ on first S$${(cfg.capOneCategory / 1000).toFixed(0)}k.`;
+    nextActionTip = `Add any Credit Card Spend (> $0) to unlock ${cfg.grid.low[0].toFixed(2)}%+ on first $${(cfg.capOneCategory / 1000).toFixed(0)}k.`;
   } else if (categoryCount === 1 && balance > cfg.capOneCategory) {
-    nextActionTip = `Adding a 2nd category (Insurance, Investments, or Home Loan) expands your bonus cap to S$${(cfg.capTwoPlusCategories / 1000).toFixed(0)}k.`;
+    nextActionTip = `Adding a 2nd category (Insurance, Investments, or Home Loan) expands your bonus cap to $${(cfg.capTwoPlusCategories / 1000).toFixed(0)}k.`;
   } else if (totalTransactions < cfg.midTotalTransactions) {
     const gap = Math.ceil(cfg.midTotalTransactions - totalTransactions);
-    nextActionTip = `S$${gap.toLocaleString()}/mo more in eligible transactions reaches the S$${(cfg.midTotalTransactions / 1000).toFixed(0)}k volume tier.`;
+    nextActionTip = `$${gap.toLocaleString()}/mo more in eligible transactions reaches the $${(cfg.midTotalTransactions / 1000).toFixed(0)}k volume tier.`;
   } else if (totalTransactions < cfg.highTotalTransactions) {
     const gap = Math.ceil(cfg.highTotalTransactions - totalTransactions);
-    nextActionTip = `S$${gap.toLocaleString()}/mo more in eligible transactions reaches the S$${(cfg.highTotalTransactions / 1000).toFixed(0)}k tier (up to ${cfg.grid.high[2].toFixed(2)}% p.a.).`;
+    nextActionTip = `$${gap.toLocaleString()}/mo more in eligible transactions reaches the $${(cfg.highTotalTransactions / 1000).toFixed(0)}k tier (up to ${cfg.grid.high[2].toFixed(2)}% p.a.).`;
   } else if (balance > bonusCap && bonusCap > 0) {
-    nextActionTip = `S$${(balance - bonusCap).toLocaleString()} above the S$${(bonusCap / 1000).toFixed(0)}k cap earns ${baseRate.toFixed(2)}% base rate.`;
+    nextActionTip = `$${(balance - bonusCap).toLocaleString()} above the $${(bonusCap / 1000).toFixed(0)}k cap earns ${baseRate.toFixed(2)}% base rate.`;
   }
 
   return {
@@ -670,21 +670,21 @@ export function calculateUOBOne(
 
   let routeRates: [number, number, number, number] = [baseRate, baseRate, baseRate, baseRate];
   let bonusCap = 0;
-  let activeRouteSummary = `Base interest only (Min. S$${cfg.minSpend.toLocaleString()}/mo card spend required)`;
+  let activeRouteSummary = `Base interest only (Min. $${cfg.minSpend.toLocaleString()}/mo card spend required)`;
 
   if (hasSpend) {
     if (hasSalary) {
       routeRates = cfg.routes.spendAndSalary;
       bonusCap = t3End;
-      activeRouteSummary = `Card Spend + Salary Credit (S$${(t3End / 1000).toFixed(0)}k cap · up to ${Math.max(...routeRates).toFixed(2)}%)`;
+      activeRouteSummary = `Card Spend + Salary Credit ($${(t3End / 1000).toFixed(0)}k cap · up to ${Math.max(...routeRates).toFixed(2)}%)`;
     } else if (hasGiro) {
       routeRates = cfg.routes.spendAndGiro;
       bonusCap = t2End;
-      activeRouteSummary = `Card Spend + ${cfg.requiredGiroCount} GIRO Debits (S$${(t2End / 1000).toFixed(0)}k cap · up to ${Math.max(...routeRates).toFixed(2)}%)`;
+      activeRouteSummary = `Card Spend + ${cfg.requiredGiroCount} GIRO Debits ($${(t2End / 1000).toFixed(0)}k cap · up to ${Math.max(...routeRates).toFixed(2)}%)`;
     } else {
       routeRates = cfg.routes.spendOnly;
       bonusCap = t1End;
-      activeRouteSummary = `Card Spend Only (S$${(t1End / 1000).toFixed(0)}k cap · ${routeRates[0].toFixed(2)}% p.a.)`;
+      activeRouteSummary = `Card Spend Only ($${(t1End / 1000).toFixed(0)}k cap · ${routeRates[0].toFixed(2)}% p.a.)`;
     }
   }
 
@@ -729,14 +729,14 @@ export function calculateUOBOne(
     {
       id: 'uob-spend',
       label: 'Card Spend (Required)',
-      requirement: `Spend min. S$${cfg.minSpend.toLocaleString()}/mo on eligible UOB credit/debit card`,
+      requirement: `Spend min. $${cfg.minSpend.toLocaleString()}/mo on eligible UOB credit/debit card`,
       met: hasSpend,
       bonusLabel: `${cfg.routes.spendOnly[0].toFixed(2)}% base tier`,
     },
     {
       id: 'uob-salary',
       label: 'a) Salary Credit',
-      requirement: `Credit min. salary of S$${cfg.minSalary.toLocaleString()} monthly`,
+      requirement: `Credit min. salary of $${cfg.minSalary.toLocaleString()} monthly`,
       met: hasSalary && hasSpend,
       bonusLabel: `Up to ${Math.max(...cfg.routes.spendAndSalary).toFixed(2)}%`,
     },
@@ -749,19 +749,19 @@ export function calculateUOBOne(
     },
   ];
 
-  let nextActionTip = `Optimal Salary + Card Spend tier active up to S$${t3End.toLocaleString()}.`;
+  let nextActionTip = `Optimal Salary + Card Spend tier active up to $${t3End.toLocaleString()}.`;
   if (!hasSpend) {
     const gap = Math.ceil(cfg.minSpend - inputs.monthlyCardSpend);
-    nextActionTip = `Spend S$${gap.toLocaleString()}/mo more on a UOB card to unlock bonus interest.`;
+    nextActionTip = `Spend $${gap.toLocaleString()}/mo more on a UOB card to unlock bonus interest.`;
   } else if (!hasSalary && !hasGiro) {
     const giroGap = Math.max(0, cfg.requiredGiroCount - inputs.giroCount);
-    nextActionTip = `Credit >= S$${cfg.minSalary.toLocaleString()}/mo salary (or add ${giroGap} more GIRO debit${giroGap === 1 ? '' : 's'}) to unlock upper bonus tiers.`;
+    nextActionTip = `Credit >= $${cfg.minSalary.toLocaleString()}/mo salary (or add ${giroGap} more GIRO debit${giroGap === 1 ? '' : 's'}) to unlock upper bonus tiers.`;
   } else if (!hasSalary && hasGiro && balance > t1End) {
-    nextActionTip = `Switching from GIROs to Salary Credit unlocks ${cfg.routes.spendAndSalary[1].toFixed(2)}%–${cfg.routes.spendAndSalary[2].toFixed(2)}% up to S$${t3End.toLocaleString()}.`;
+    nextActionTip = `Switching from GIROs to Salary Credit unlocks ${cfg.routes.spendAndSalary[1].toFixed(2)}%–${cfg.routes.spendAndSalary[2].toFixed(2)}% up to $${t3End.toLocaleString()}.`;
   } else if (hasSalary && balance < t3End && balance >= t1End) {
-    nextActionTip = `Adding funds up to S$${(t3End / 1000).toFixed(0)}k earns ${cfg.routes.spendAndSalary[1].toFixed(2)}%–${cfg.routes.spendAndSalary[2].toFixed(2)}% on upper tranches.`;
+    nextActionTip = `Adding funds up to $${(t3End / 1000).toFixed(0)}k earns ${cfg.routes.spendAndSalary[1].toFixed(2)}%–${cfg.routes.spendAndSalary[2].toFixed(2)}% on upper tranches.`;
   } else if (balance > t3End) {
-    nextActionTip = `S$${(balance - t3End).toLocaleString()} above the S$${(t3End / 1000).toFixed(0)}k cap earns ${routeRates[3].toFixed(2)}% base rate.`;
+    nextActionTip = `$${(balance - t3End).toLocaleString()} above the $${(t3End / 1000).toFixed(0)}k cap earns ${routeRates[3].toFixed(2)}% base rate.`;
   }
 
   return {
@@ -1047,7 +1047,7 @@ export function calculateOptimalSplit(
 
 export function formatCurrencySGD(value: number, decimals = 0): string {
   return (
-    'S$' +
+    '$' +
     value.toLocaleString('en-SG', {
       minimumFractionDigits: decimals,
       maximumFractionDigits: decimals,
