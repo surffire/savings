@@ -244,16 +244,16 @@ export interface SplitAllocation {
 }
 
 export const DEFAULT_INPUTS: CalculatorInputs = {
-  monthlySalary: 5000,
-  previousMonthBalance: 98000,
-  currentBalance: 100000,
-  monthlyAverageBalance: 100000,
-  monthlyCardSpend: 600,
+  monthlySalary: 0,
+  previousMonthBalance: 0,
+  currentBalance: 0,
+  monthlyAverageBalance: 0,
+  monthlyCardSpend: 0,
   monthlyInsurance: 0,
   monthlyInvestments: 0,
   giroCount: 0,
   monthlyHomeLoan: 0,
-  age: 30,
+  age: 0,
 };
 
 const STANDARD_BRACKETS: Array<{ label: string; min: number; max: number | null }> = [
