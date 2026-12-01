@@ -144,22 +144,22 @@ export default function App() {
                     splitAllocation={splitAllocation}
                     displayPeriod={displayPeriod}
                     onChangeDisplayPeriod={setDisplayPeriod}
-                    balance={inputs.monthlyAverageBalance}
+                    balance={deferredInputs.monthlyAverageBalance}
                     isCustomized={isCustomized}
                     onOpenConfig={() => handleNavigatePage('config')}
                   />
 
                   <SplitOptimizerPanel
                     splitAllocation={splitAllocation}
-                    totalBalance={inputs.monthlyAverageBalance}
+                    totalBalance={deferredInputs.monthlyAverageBalance}
                   />
                 </div>
               </div>
             </section>
 
-            <BalanceCurveChart inputs={inputs} rateConfig={rateConfig} />
+            <BalanceCurveChart inputs={deferredInputs} rateConfig={rateConfig} />
 
-            <TierBreakdownTable results={results} balance={inputs.monthlyAverageBalance} />
+            <TierBreakdownTable results={results} balance={deferredInputs.monthlyAverageBalance} />
 
             <RateRulesSection
               rateConfig={rateConfig}
