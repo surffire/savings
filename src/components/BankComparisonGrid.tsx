@@ -101,8 +101,14 @@ export function BankComparisonGrid({
                 'Enter balance'
               )}
             </div>
-            <div className="mt-0.5 text-xs text-emerald-700 font-medium tabular-nums">
-              {annualGapVsSecond >= 1
+            <div
+              className={`mt-0.5 text-xs font-medium tabular-nums ${
+                balance > 0 ? 'text-emerald-700' : 'text-slate-500'
+              }`}
+            >
+              {balance <= 0
+                ? 'Enter deposit balance'
+                : annualGapVsSecond >= 1
                 ? `+${formatCurrencySGD(annualGapVsSecond)}/yr over 2nd`
                 : 'Tied for top yield'}
             </div>

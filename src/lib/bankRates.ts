@@ -118,35 +118,127 @@ export function cloneRateConfig(cfg: RateConfig): RateConfig {
   return JSON.parse(JSON.stringify(cfg)) as RateConfig;
 }
 
+function numOr(val: unknown, fallback: number): number {
+  return typeof val === 'number' && Number.isFinite(val) && val >= 0 ? val : fallback;
+}
+
+function tuple2Or(
+  val: unknown,
+  fallback: [number, number]
+): [number, number] {
+  if (!Array.isArray(val) || val.length < 2) return [...fallback] as [number, number];
+  return [numOr(val[0], fallback[0]), numOr(val[1], fallback[1])];
+}
+
+function tuple3Or(
+  val: unknown,
+  fallback: [number, number, number]
+): [number, number, number] {
+  if (!Array.isArray(val) || val.length < 3) return [...fallback] as [number, number, number];
+  return [
+    numOr(val[0], fallback[0]),
+    numOr(val[1], fallback[1]),
+    numOr(val[2], fallback[2]),
+  ];
+}
+
+function tuple4Or(
+  val: unknown,
+  fallback: [number, number, number, number]
+): [number, number, number, number] {
+  if (!Array.isArray(val) || val.length < 4) {
+    return [...fallback] as [number, number, number, number];
+  }
+  return [
+    numOr(val[0], fallback[0]),
+    numOr(val[1], fallback[1]),
+    numOr(val[2], fallback[2]),
+    numOr(val[3], fallback[3]),
+  ];
+}
+
 export function loadRateConfig(): RateConfig {
   try {
     const raw = window.localStorage.getItem(RATE_CONFIG_STORAGE_KEY);
     if (!raw) return cloneRateConfig(DEFAULT_RATE_CONFIG);
     const parsed = JSON.parse(raw) as Partial<RateConfig>;
+    const defOcbc = DEFAULT_RATE_CONFIG.ocbc;
+    const defDbs = DEFAULT_RATE_CONFIG.dbs;
+    const defUob = DEFAULT_RATE_CONFIG.uob;
+
     return {
       lastUpdatedLabel: parsed.lastUpdatedLabel || 'Custom rate configuration',
       ocbc: {
-        ...DEFAULT_RATE_CONFIG.ocbc,
-        ...parsed.ocbc,
+        baseRatePct: numOr(parsed.ocbc?.baseRatePct, defOcbc.baseRatePct),
+        tier1Cap: numOr(parsed.ocbc?.tier1Cap, defOcbc.tier1Cap),
+        tier2Size: numOr(parsed.ocbc?.tier2Size, defOcbc.tier2Size),
+        minSalary: numOr(parsed.ocbc?.minSalary, defOcbc.minSalary),
+        minSpend: numOr(parsed.ocbc?.minSpend, defOcbc.minSpend),
+        minInsureAnnual: numOr(parsed.ocbc?.minInsureAnnual, defOcbc.minInsureAnnual),
+        minInvest: numOr(parsed.ocbc?.minInvest, defOcbc.minInvest),
+        growMinBalance: numOr(parsed.ocbc?.growMinBalance, defOcbc.growMinBalance),
         rates: {
-          ...DEFAULT_RATE_CONFIG.ocbc.rates,
-          ...(parsed.ocbc?.rates || {}),
+          salary: tuple2Or(parsed.ocbc?.rates?.salary, defOcbc.rates.salary),
+          save: tuple2Or(parsed.ocbc?.rates?.save, defOcbc.rates.save),
+          spend: tuple2Or(parsed.ocbc?.rates?.spend, defOcbc.rates.spend),
+          insure: tuple2Or(parsed.ocbc?.rates?.insure, defOcbc.rates.insure),
+          invest: tuple2Or(parsed.ocbc?.rates?.invest, defOcbc.rates.invest),
+          grow: tuple2Or(parsed.ocbc?.rates?.grow, defOcbc.rates.grow),
         },
       },
       dbs: {
-        ...DEFAULT_RATE_CONFIG.dbs,
-        ...parsed.dbs,
+        baseRatePct: numOr(parsed.dbs?.baseRatePct, defDbs.baseRatePct),
+        capOneCategory: numOr(parsed.dbs?.capOneCategory, defDbs.capOneCategory),
+        capTwoPlusCategories: numOr(
+          parsed.dbs?.capTwoPlusCategories,
+          defDbs.capTwoPlusCategories
+        ),
+        minTotalTransactions: numOr(
+          parsed.dbs?.minTotalTransactions,
+          defDbs.minTotalTransactions
+        ),
+        midTotalTransactions: numOr(
+          parsed.dbs?.midTotalTransactions,
+          defDbs.midTotalTransactions
+        ),
+        highTotalTransactions: numOr(
+          parsed.dbs?.highTotalTransactions,
+          defDbs.highTotalTransactions
+        ),
+        youngAdultRatePct: numOr(parsed.dbs?.youngAdultRatePct, defDbs.youngAdultRatePct),
+        youngAdultCap: numOr(parsed.dbs?.youngAdultCap, defDbs.youngAdultCap),
         grid: {
-          ...DEFAULT_RATE_CONFIG.dbs.grid,
-          ...(parsed.dbs?.grid || {}),
+          low: tuple3Or(parsed.dbs?.grid?.low, defDbs.grid.low),
+          mid: tuple3Or(parsed.dbs?.grid?.mid, defDbs.grid.mid),
+          high: tuple3Or(parsed.dbs?.grid?.high, defDbs.grid.high),
         },
       },
       uob: {
-        ...DEFAULT_RATE_CONFIG.uob,
-        ...parsed.uob,
+        baseRatePct: numOr(parsed.uob?.baseRatePct, defUob.baseRatePct),
+        minSpend: numOr(parsed.uob?.minSpend, defUob.minSpend),
+        minSalary: numOr(parsed.uob?.minSalary, defUob.minSalary),
+        requiredGiroCount: numOr(parsed.uob?.requiredGiroCount, defUob.requiredGiroCount),
+        tier1Cap: numOr(parsed.uob?.tier1Cap, defUob.tier1Cap),
+        tier2Size: numOr(parsed.uob?.tier2Size, defUob.tier2Size),
+        tier3Size: numOr(parsed.uob?.tier3Size, defUob.tier3Size),
+        fallBelowFeeMonthly: numOr(
+          parsed.uob?.fallBelowFeeMonthly,
+          defUob.fallBelowFeeMonthly
+        ),
+        fallBelowThreshold: numOr(
+          parsed.uob?.fallBelowThreshold,
+          defUob.fallBelowThreshold
+        ),
         routes: {
-          ...DEFAULT_RATE_CONFIG.uob.routes,
-          ...(parsed.uob?.routes || {}),
+          spendOnly: tuple4Or(parsed.uob?.routes?.spendOnly, defUob.routes.spendOnly),
+          spendAndGiro: tuple4Or(
+            parsed.uob?.routes?.spendAndGiro,
+            defUob.routes.spendAndGiro
+          ),
+          spendAndSalary: tuple4Or(
+            parsed.uob?.routes?.spendAndSalary,
+            defUob.routes.spendAndSalary
+          ),
         },
       },
     };

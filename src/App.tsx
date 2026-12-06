@@ -12,7 +12,7 @@ import {
   saveRateConfig,
 } from './lib/bankRates';
 import { Header } from './components/Header';
-import { InputSidebar } from './components/InputSidebar';
+import { InputSidebar, MabSyncMode } from './components/InputSidebar';
 import { BankComparisonGrid } from './components/BankComparisonGrid';
 import { SplitOptimizerPanel } from './components/SplitOptimizerPanel';
 import { BalanceCurveChart } from './components/BalanceCurveChart';
@@ -22,6 +22,7 @@ import { RateConfigPage } from './components/RateConfigPage';
 
 export default function App() {
   const [inputs, setInputs] = useState<CalculatorInputs>(DEFAULT_INPUTS);
+  const [mabMode, setMabMode] = useState<MabSyncMode>('auto');
   const deferredInputs = useDeferredValue(inputs);
   const [displayPeriod, setDisplayPeriod] = useState<'annual' | 'monthly'>('monthly');
   const [rateConfig, setRateConfig] = useState<RateConfig>(() => loadRateConfig());
@@ -59,6 +60,7 @@ export default function App() {
 
   const handleResetInputs = () => {
     setInputs({ ...DEFAULT_INPUTS });
+    setMabMode('auto');
     setDisplayPeriod('monthly');
   };
 
@@ -112,6 +114,8 @@ export default function App() {
                 <div className="lg:sticky lg:top-24">
                   <InputSidebar
                     inputs={inputs}
+                    mabMode={mabMode}
+                    onChangeMabMode={setMabMode}
                     onChange={handleInputsChange}
                   />
                 </div>

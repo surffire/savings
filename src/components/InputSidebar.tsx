@@ -1,8 +1,19 @@
 import { CalculatorInputs, formatCurrencySGD } from '../lib/bankRates';
 
+export type MabSyncMode = 'auto' | 'midpoint' | 'current' | 'manual';
+
 interface InputSidebarProps {
   inputs: CalculatorInputs;
+  mabMode: MabSyncMode;
+  onChangeMabMode: (mode: MabSyncMode) => void;
   onChange: (next: CalculatorInputs) => void;
+}
+
+function computeSyncedMab(prev: number, curr: number, mode: MabSyncMode): number {
+  if (mode === 'midpoint') return Math.round((prev + curr) / 2);
+  if (mode === 'current') return curr;
+  if (curr <= 0) return 0;
+  return prev > 0 ? Math.round((prev + curr) / 2) : curr;
 }
 
 function CurrencyField({
@@ -101,9 +112,39 @@ function IntegerField({
   );
 }
 
-export function InputSidebar({ inputs, onChange }: InputSidebarProps) {
+export function InputSidebar({
+  inputs,
+  mabMode,
+  onChangeMabMode,
+  onChange,
+}: InputSidebarProps) {
   const update = <K extends keyof CalculatorInputs>(key: K, val: CalculatorInputs[K]) => {
     onChange({ ...inputs, [key]: val });
+  };
+
+  const handlePrevBalanceChange = (v: number) => {
+    const next: CalculatorInputs = { ...inputs, previousMonthBalance: v };
+    if (mabMode !== 'manual') {
+      next.monthlyAverageBalance = computeSyncedMab(v, inputs.currentBalance, mabMode);
+    }
+    onChange(next);
+  };
+
+  const handleCurrentBalanceChange = (v: number) => {
+    const next: CalculatorInputs = { ...inputs, currentBalance: v };
+    if (mabMode !== 'manual') {
+      next.monthlyAverageBalance = computeSyncedMab(
+        inputs.previousMonthBalance,
+        v,
+        mabMode
+      );
+    }
+    onChange(next);
+  };
+
+  const handleMabChange = (v: number) => {
+    onChangeMabMode('manual');
+    onChange({ ...inputs, monthlyAverageBalance: v });
   };
 
   const mabDelta = inputs.monthlyAverageBalance - inputs.previousMonthBalance;
@@ -111,6 +152,15 @@ export function InputSidebar({ inputs, onChange }: InputSidebarProps) {
   const midpointMab = Math.round(
     (inputs.previousMonthBalance + inputs.currentBalance) / 2
   );
+  const hasAnyBalance = inputs.currentBalance > 0 || inputs.previousMonthBalance > 0;
+  const isMidpointActive =
+    hasAnyBalance &&
+    inputs.monthlyAverageBalance === midpointMab &&
+    (mabMode === 'midpoint' || (mabMode === 'auto' && inputs.previousMonthBalance > 0));
+  const isCurrentActive =
+    hasAnyBalance &&
+    inputs.monthlyAverageBalance === inputs.currentBalance &&
+    (mabMode === 'current' || (mabMode === 'auto' && inputs.previousMonthBalance === 0));
 
   return (
     <aside className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
@@ -130,14 +180,14 @@ export function InputSidebar({ inputs, onChange }: InputSidebarProps) {
           id="param-prev-balance"
           label="Previous Month Balance"
           value={inputs.previousMonthBalance}
-          onChange={(v) => update('previousMonthBalance', v)}
+          onChange={handlePrevBalanceChange}
         />
 
         <CurrencyField
           id="param-current-balance"
           label="Current Balance"
           value={inputs.currentBalance}
-          onChange={(v) => update('currentBalance', v)}
+          onChange={handleCurrentBalanceChange}
         />
 
         <div className="space-y-2">
@@ -145,14 +195,17 @@ export function InputSidebar({ inputs, onChange }: InputSidebarProps) {
             id="param-mab"
             label="Monthly Average Balance"
             value={inputs.monthlyAverageBalance}
-            onChange={(v) => update('monthlyAverageBalance', v)}
+            onChange={handleMabChange}
             rightAction={
               <div className="flex items-center gap-1 shrink-0">
                 <button
                   type="button"
-                  onClick={() => update('monthlyAverageBalance', midpointMab)}
+                  onClick={() => {
+                    onChangeMabMode('midpoint');
+                    onChange({ ...inputs, monthlyAverageBalance: midpointMab });
+                  }}
                   className={`px-1.5 py-0.5 rounded font-mono text-[11px] transition-colors cursor-pointer ${
-                    inputs.monthlyAverageBalance === midpointMab
+                    isMidpointActive
                       ? 'bg-slate-900 text-white font-medium'
                       : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                   }`}
@@ -162,11 +215,12 @@ export function InputSidebar({ inputs, onChange }: InputSidebarProps) {
                 </button>
                 <button
                   type="button"
-                  onClick={() =>
-                    update('monthlyAverageBalance', inputs.currentBalance)
-                  }
+                  onClick={() => {
+                    onChangeMabMode('current');
+                    onChange({ ...inputs, monthlyAverageBalance: inputs.currentBalance });
+                  }}
                   className={`px-1.5 py-0.5 rounded font-mono text-[11px] transition-colors cursor-pointer ${
-                    inputs.monthlyAverageBalance === inputs.currentBalance
+                    isCurrentActive
                       ? 'bg-slate-900 text-white font-medium'
                       : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                   }`}
