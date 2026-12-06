@@ -116,7 +116,7 @@ export function InputSidebar({ inputs, onChange }: InputSidebarProps) {
     <aside className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
       <div className="space-y-3.5">
         <div className="text-xs font-semibold tracking-wide text-slate-500">
-          Calculator Parameters
+          Interest Calculator
         </div>
 
         <CurrencyField
@@ -177,14 +177,37 @@ export function InputSidebar({ inputs, onChange }: InputSidebarProps) {
               </div>
             }
           />
-          <div className="flex items-center justify-between text-[11px] px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-md">
-            <span className="text-slate-500">MAB change vs prev month</span>
+          <div
+            title="Current Monthly Average Balance minus previous month’s average daily balance (total daily balances divided by days in the month, not month-end balance)"
+            className={`flex items-center justify-between text-[11px] px-2.5 py-1.5 border rounded-md transition-colors ${
+              mabDelta > 0
+                ? 'bg-[#28a745]/10 border-[#28a745]/30'
+                : mabDelta < 0
+                ? 'bg-[#dc3545]/10 border-[#dc3545]/30'
+                : 'bg-slate-50 border-slate-200'
+            }`}
+          >
+            <span
+              className={
+                mabDelta > 0
+                  ? 'text-[#1e7e34] font-medium'
+                  : mabDelta < 0
+                  ? 'text-[#dc3545] font-medium'
+                  : 'text-slate-500'
+              }
+            >
+              Δ MAB
+            </span>
             <span
               className={`font-mono font-semibold tabular-nums ${
-                ocbcSaveMet ? 'text-emerald-700' : 'text-slate-600'
+                mabDelta > 0
+                  ? 'text-[#1e7e34]'
+                  : mabDelta < 0
+                  ? 'text-[#dc3545]'
+                  : 'text-slate-600'
               }`}
             >
-              {mabDelta >= 0 ? '+' : '-'}
+              {mabDelta > 0 ? '+' : mabDelta < 0 ? '-' : ''}
               {formatCurrencySGD(Math.abs(mabDelta))}
               {ocbcSaveMet ? ' · Save met' : ' · < $500'}
             </span>

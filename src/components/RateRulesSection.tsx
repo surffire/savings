@@ -35,7 +35,7 @@ export function RateRulesSection({
       bullets: [
         'Base interest applies across entire account balance.',
         `Salary: Credit your salary of at least $${ocbc.minSalary.toLocaleString()} through GIRO/FAST/PayNow via GIRO/PayNow via FAST.`,
-        'Save: Increase your average daily balance by at least $500 monthly.',
+        'Save: Increase your account’s average daily balance by at least $500 from the previous month’s average daily balance (total daily balances divided by the number of days in the month; not month-end balance).',
         `Spend: Charge at least $${ocbc.minSpend.toLocaleString()} to selected OCBC Credit Cards each month.`,
         `Insure: Purchase any one eligible insurance product from OCBC — Regular Premium: Protection/Legacy/Investment Linked Policy (min. $${ocbc.minInsureAnnual.toLocaleString()} annual premium), Regular Premium: Endowment/Retirement (min. $4,000 annual premium), or Single Premium Insurance (min. $20,000).`,
         `Invest: Purchase any one eligible investment product from OCBC — Unit Trusts (min. $${ocbc.minInvest.toLocaleString()}), Structured Deposits (min. $${ocbc.minInvest.toLocaleString()}), or Bonds and structured products (min. $200,000).`,

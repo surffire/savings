@@ -23,7 +23,7 @@ import { RateConfigPage } from './components/RateConfigPage';
 export default function App() {
   const [inputs, setInputs] = useState<CalculatorInputs>(DEFAULT_INPUTS);
   const deferredInputs = useDeferredValue(inputs);
-  const [displayPeriod, setDisplayPeriod] = useState<'annual' | 'monthly'>('annual');
+  const [displayPeriod, setDisplayPeriod] = useState<'annual' | 'monthly'>('monthly');
   const [rateConfig, setRateConfig] = useState<RateConfig>(() => loadRateConfig());
   const [activePage, setActivePage] = useState<'calculator' | 'config'>('calculator');
   const [pendingScrollId, setPendingScrollId] = useState<string | null>(null);
@@ -59,7 +59,7 @@ export default function App() {
 
   const handleResetInputs = () => {
     setInputs({ ...DEFAULT_INPUTS });
-    setDisplayPeriod('annual');
+    setDisplayPeriod('monthly');
   };
 
   const handleUpdateRateConfig = (next: RateConfig) => {
@@ -106,30 +106,7 @@ export default function App() {
           />
         ) : (
           <>
-            {/* Page Heading */}
-            <section id="calculator" className="scroll-mt-24 space-y-6">
-              <div className="max-w-3xl space-y-2">
-                <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500">
-                  <span>Singapore SGD Savings</span>
-                  <span aria-hidden="true">·</span>
-                  <span>OCBC · DBS · UOB</span>
-                  <span aria-hidden="true">·</span>
-                  <button
-                    type="button"
-                    onClick={() => handleNavigatePage('config')}
-                    className="text-slate-700 font-semibold hover:underline underline-offset-2 cursor-pointer"
-                  >
-                    {isCustomized ? 'Custom Rates Active (Edit)' : 'Configure Bank Rates'}
-                  </button>
-                </div>
-                <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 text-balance">
-                  Compare high-yield savings interest across Singapore’s top accounts
-                </h1>
-                <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                  Enter your deposit balance, monthly salary, card spend, and qualifying products to calculate exact tranche payouts and discover whether splitting funds earns more.
-                </p>
-              </div>
-
+            <section id="calculator" className="scroll-mt-24">
               {/* Primary 2-Column Workspace */}
               <div className="grid grid-cols-1 lg:grid-cols-[360px_minmax(0,1fr)] gap-6 items-start">
                 <div className="lg:sticky lg:top-24">

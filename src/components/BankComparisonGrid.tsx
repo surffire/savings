@@ -64,6 +64,17 @@ export function BankComparisonGrid({
           >
             <button
               type="button"
+              onClick={() => onChangeDisplayPeriod('monthly')}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                displayPeriod === 'monthly'
+                  ? 'bg-white text-slate-900 font-semibold shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Monthly Interest
+            </button>
+            <button
+              type="button"
               onClick={() => onChangeDisplayPeriod('annual')}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 displayPeriod === 'annual'
@@ -72,17 +83,6 @@ export function BankComparisonGrid({
               }`}
             >
               Annual Payout
-            </button>
-            <button
-              type="button"
-              onClick={() => onChangeDisplayPeriod('monthly')}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                displayPeriod === 'monthly'
-                  ? 'bg-white text-slate-900 font-semibold shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Monthly Avg
             </button>
           </div>
         </div>

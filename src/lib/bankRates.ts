@@ -389,7 +389,7 @@ export function calculateOCBC360(
     {
       id: 'ocbc-save',
       label: 'Save',
-      requirement: `Increase ADB by >= $500 monthly (${mabIncrease >= 0 ? '+' : '-'}$${Math.abs(Math.round(mabIncrease)).toLocaleString()})`,
+      requirement: `Increase ADB by >= $500 vs previous month’s ADB (${mabIncrease >= 0 ? '+' : '-'}$${Math.abs(Math.round(mabIncrease)).toLocaleString()})`,
       met: hasSave,
       bonusLabel: '',
     },
@@ -443,7 +443,7 @@ export function calculateOCBC360(
     const gain =
       Math.min(balance, tier1End) * (cfg.rates.save[0] / 100) +
       Math.max(0, Math.min(balance, tier2End) - tier1End) * (cfg.rates.save[1] / 100);
-    nextActionTip = `Raise Monthly Average Balance by $${needed.toLocaleString()} over Previous Month Balance to unlock Save (+$${Math.round(gain).toLocaleString()}/yr).`;
+    nextActionTip = `Raise Monthly Average Balance by $${needed.toLocaleString()} over previous month’s ADB to unlock Save (+$${Math.round(gain).toLocaleString()}/yr).`;
   } else if (balance > tier2End && !hasGrow) {
     nextActionTip = `$${(balance - tier2End).toLocaleString()} above the $${(tier2End / 1000).toFixed(0)}k cap earns ${baseRate.toFixed(2)}% base rate unless MAB reaches $${cfg.growMinBalance.toLocaleString()}.`;
   }
