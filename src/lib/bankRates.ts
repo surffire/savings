@@ -976,6 +976,9 @@ export function calculateOptimalSplit(
           b2 * (uobRates[1] / 100) +
           b3 * (uobRates[2] / 100) +
           b4 * (uobRates[3] / 100);
+        if (uobBal < uobCfg.fallBelowThreshold && inputs.age >= 26) {
+          uInt = Math.max(0, uInt - uobCfg.fallBelowFeeMonthly * 12);
+        }
       }
 
       const sum = oInt + dInt + uInt;
@@ -1003,11 +1006,12 @@ export function calculateOptimalSplit(
   }
 
   if (bestTotal <= bestSingle.annualInterest + 15) {
+    const singleHasSalary = inputs.monthlySalary > 0;
     return {
       ocbcBalance: bestSingle.bankId === 'ocbc' ? totalBalance : 0,
       dbsBalance: bestSingle.bankId === 'dbs' ? totalBalance : 0,
       uobBalance: bestSingle.bankId === 'uob' ? totalBalance : 0,
-      salaryBank: inputs.monthlySalary > 0 ? bestSingle.bankId : 'none',
+      salaryBank: singleHasSalary ? bestSingle.bankId : 'none',
       totalAnnualInterest: bestSingle.annualInterest,
       totalEffectiveRatePct: bestSingle.effectiveRatePct,
       upliftVsBestSingle: 0,
@@ -1021,7 +1025,7 @@ export function calculateOptimalSplit(
           balance: totalBalance,
           annualInterest: bestSingle.annualInterest,
           effectiveRatePct: bestSingle.effectiveRatePct,
-          routeNote: bestSingle.activeRouteSummary,
+          routeNote: `${singleHasSalary ? 'Salary Credit' : 'No Salary Credit'} · ${bestSingle.activeRouteSummary}`,
           accentColor: bestSingle.accentColor,
         },
       ],
@@ -1031,12 +1035,13 @@ export function calculateOptimalSplit(
   const allocations: SplitAllocation['allocations'] = [];
 
   if (bestConfig.ocbcBalance > 0) {
+    const receivesSalary = bestConfig.salaryBank === 'ocbc' && inputs.monthlySalary > 0;
     const res = calculateOCBC360(
       {
         ...inputs,
         monthlyAverageBalance: bestConfig.ocbcBalance,
         previousMonthBalance: bestConfig.ocbcBalance - mabDelta,
-        monthlySalary: bestConfig.salaryBank === 'ocbc' ? inputs.monthlySalary : 0,
+        monthlySalary: receivesSalary ? inputs.monthlySalary : 0,
       },
       config
     );
@@ -1047,20 +1052,18 @@ export function calculateOptimalSplit(
       balance: bestConfig.ocbcBalance,
       annualInterest: res.annualInterest,
       effectiveRatePct: res.effectiveRatePct,
-      routeNote:
-        bestConfig.salaryBank === 'ocbc'
-          ? 'Receive Salary + ' + res.activeRouteSummary
-          : 'No Salary · ' + res.activeRouteSummary,
+      routeNote: `${receivesSalary ? 'Salary Credit' : 'No Salary Credit'} · ${res.activeRouteSummary}`,
       accentColor: res.accentColor,
     });
   }
 
   if (bestConfig.dbsBalance > 0) {
+    const receivesSalary = bestConfig.salaryBank === 'dbs' && inputs.monthlySalary > 0;
     const res = calculateDBSMultiplier(
       {
         ...inputs,
         monthlyAverageBalance: bestConfig.dbsBalance,
-        monthlySalary: bestConfig.salaryBank === 'dbs' ? inputs.monthlySalary : 0,
+        monthlySalary: receivesSalary ? inputs.monthlySalary : 0,
       },
       config
     );
@@ -1071,20 +1074,18 @@ export function calculateOptimalSplit(
       balance: bestConfig.dbsBalance,
       annualInterest: res.annualInterest,
       effectiveRatePct: res.effectiveRatePct,
-      routeNote:
-        bestConfig.salaryBank === 'dbs'
-          ? 'Receive Salary · ' + res.activeRouteSummary
-          : res.activeRouteSummary,
+      routeNote: `${receivesSalary ? 'Salary Credit' : 'No Salary Credit'} · ${res.activeRouteSummary}`,
       accentColor: res.accentColor,
     });
   }
 
   if (bestConfig.uobBalance > 0) {
+    const receivesSalary = bestConfig.salaryBank === 'uob' && inputs.monthlySalary > 0;
     const res = calculateUOBOne(
       {
         ...inputs,
         monthlyAverageBalance: bestConfig.uobBalance,
-        monthlySalary: bestConfig.salaryBank === 'uob' ? inputs.monthlySalary : 0,
+        monthlySalary: receivesSalary ? inputs.monthlySalary : 0,
       },
       config
     );
@@ -1093,12 +1094,12 @@ export function calculateOptimalSplit(
       bankName: res.bankName,
       accountName: res.accountName,
       balance: bestConfig.uobBalance,
-      annualInterest: res.annualInterest,
-      effectiveRatePct: res.effectiveRatePct,
-      routeNote:
-        bestConfig.salaryBank === 'uob'
-          ? 'Receive Salary · ' + res.activeRouteSummary
-          : res.activeRouteSummary,
+      annualInterest: res.netAnnualInterest,
+      effectiveRatePct:
+        bestConfig.uobBalance > 0
+          ? (res.netAnnualInterest / bestConfig.uobBalance) * 100
+          : 0,
+      routeNote: `${receivesSalary ? 'Salary Credit' : 'No Salary Credit'} · ${res.activeRouteSummary}`,
       accentColor: res.accentColor,
     });
   }

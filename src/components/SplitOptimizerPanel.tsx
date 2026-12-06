@@ -24,7 +24,7 @@ export function SplitOptimizerPanel({
             Multi-Bank Balance Split Optimizer
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Respects single-salary crediting (only one bank receives salary; secondary banks use non-salary routes such as GIRO, Save/Spend, or Dividends)
+            Single-salary crediting enforced: at most one bank account receives your salary credit; other accounts use non-salary routes (GIRO, Save/Spend, or Age 18–29).
           </p>
         </div>
 
