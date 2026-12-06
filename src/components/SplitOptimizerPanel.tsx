@@ -21,10 +21,10 @@ export function SplitOptimizerPanel({
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
           <h2 className="font-display text-lg font-bold text-slate-900">
-            Multi-Bank Balance Split Optimizer
+            Multi-Bank Allocation Strategy
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Single-salary crediting enforced: at most one bank account receives your salary credit; other accounts use non-salary routes (GIRO, Save/Spend, or Age 18–29).
+            Single-salary crediting and card-spend budgeting enforced: salary credit goes to at most one bank, and card spend is allocated without double-counting across banks.
           </p>
         </div>
 

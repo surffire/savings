@@ -912,24 +912,15 @@ export function calculateOptimalSplit(
     };
   }
 
+  const totalCardSpend = Math.max(0, inputs.monthlyCardSpend);
   const salaryChoices: Array<BankId | 'none'> =
     inputs.monthlySalary > 0 ? ['ocbc', 'dbs', 'uob'] : ['none'];
-
-  let bestTotal = -1;
-  let bestConfig = {
-    ocbcBalance: 0,
-    dbsBalance: 0,
-    uobBalance: 0,
-    salaryBank: salaryChoices[0],
-  };
-
-  const step = Math.max(2500, Math.ceil(totalBalance / 40 / 2500) * 2500);
 
   const ocbcCfg = config.ocbc;
   const ocbcT1End = Math.max(0, ocbcCfg.tier1Cap);
   const ocbcT2End = ocbcT1End + Math.max(0, ocbcCfg.tier2Size);
   const ocbcHasSave = mabDelta >= 500;
-  const ocbcHasSpend = inputs.monthlyCardSpend >= ocbcCfg.minSpend;
+  const ocbcMinSpend = Math.max(0, ocbcCfg.minSpend);
   const ocbcHasInsure =
     ocbcCfg.minInsureAnnual > 0
       ? inputs.monthlyInsurance * 12 >= ocbcCfg.minInsureAnnual
@@ -941,19 +932,60 @@ export function calculateOptimalSplit(
 
   const dbsCfg = config.dbs;
   const dbsIsYoungAdult = inputs.age >= 18 && inputs.age <= 29;
-  const dbsHasCardCat = inputs.monthlyCardSpend > 0;
-  const dbsCatCount =
-    (dbsHasCardCat ? 1 : 0) +
-    (inputs.monthlyHomeLoan > 0 ? 1 : 0) +
-    (inputs.monthlyInsurance > 0 ? 1 : 0) +
-    (inputs.monthlyInvestments > 0 ? 1 : 0);
 
   const uobCfg = config.uob;
   const uobT1End = Math.max(0, uobCfg.tier1Cap);
   const uobT2End = uobT1End + Math.max(0, uobCfg.tier2Size);
   const uobT3End = uobT2End + Math.max(0, uobCfg.tier3Size);
-  const uobHasSpend = inputs.monthlyCardSpend >= uobCfg.minSpend;
+  const uobMinSpend = Math.max(0, uobCfg.minSpend);
   const uobHasGiro = inputs.giroCount >= uobCfg.requiredGiroCount;
+
+  // Monthly card spend is a single shared budget: only split across banks if total spend
+  // meets the combined minimum criteria of the selected banks (remaining spend can go to DBS).
+  interface SpendPlan {
+    ocbcSpend: number;
+    uobSpend: number;
+    dbsSpend: number;
+  }
+  const spendPlans: SpendPlan[] = [{ ocbcSpend: 0, uobSpend: 0, dbsSpend: totalCardSpend }];
+  if (totalCardSpend >= ocbcMinSpend && ocbcMinSpend > 0) {
+    spendPlans.push({
+      ocbcSpend: ocbcMinSpend,
+      uobSpend: 0,
+      dbsSpend: totalCardSpend - ocbcMinSpend,
+    });
+  }
+  if (totalCardSpend >= uobMinSpend && uobMinSpend > 0) {
+    spendPlans.push({
+      ocbcSpend: 0,
+      uobSpend: uobMinSpend,
+      dbsSpend: totalCardSpend - uobMinSpend,
+    });
+  }
+  if (
+    ocbcMinSpend > 0 &&
+    uobMinSpend > 0 &&
+    totalCardSpend >= ocbcMinSpend + uobMinSpend
+  ) {
+    spendPlans.push({
+      ocbcSpend: ocbcMinSpend,
+      uobSpend: uobMinSpend,
+      dbsSpend: totalCardSpend - ocbcMinSpend - uobMinSpend,
+    });
+  }
+
+  let bestTotal = -1;
+  let bestConfig = {
+    ocbcBalance: 0,
+    dbsBalance: 0,
+    uobBalance: 0,
+    salaryBank: salaryChoices[0],
+    ocbcSpend: 0,
+    dbsSpend: 0,
+    uobSpend: 0,
+  };
+
+  const step = Math.max(2500, Math.ceil(totalBalance / 40 / 2500) * 2500);
 
   const boundaries = Array.from(
     new Set([
@@ -971,127 +1003,147 @@ export function calculateOptimalSplit(
   ).filter((b) => b >= 0 && b <= totalBalance);
 
   for (const salBank of salaryChoices) {
-    // Precompute OCBC parameters for this salary route
-    const ocbcSal = salBank === 'ocbc' ? inputs.monthlySalary : 0;
-    const ocbcHasSalary = ocbcSal >= ocbcCfg.minSalary;
-    const ocbcBaseT1Rate =
-      ocbcCfg.baseRatePct +
-      (ocbcHasSalary ? ocbcCfg.rates.salary[0] : 0) +
-      (ocbcHasSave ? ocbcCfg.rates.save[0] : 0) +
-      (ocbcHasSpend ? ocbcCfg.rates.spend[0] : 0) +
-      (ocbcHasInsure ? ocbcCfg.rates.insure[0] : 0) +
-      (ocbcHasInvest ? ocbcCfg.rates.invest[0] : 0);
-    const ocbcBaseT2Rate =
-      ocbcCfg.baseRatePct +
-      (ocbcHasSalary ? ocbcCfg.rates.salary[1] : 0) +
-      (ocbcHasSave ? ocbcCfg.rates.save[1] : 0) +
-      (ocbcHasSpend ? ocbcCfg.rates.spend[1] : 0) +
-      (ocbcHasInsure ? ocbcCfg.rates.insure[1] : 0) +
-      (ocbcHasInvest ? ocbcCfg.rates.invest[1] : 0);
+    for (const spendPlan of spendPlans) {
+      const { ocbcSpend, uobSpend, dbsSpend } = spendPlan;
 
-    // Precompute DBS parameters for this salary route
-    const dbsSal = Math.max(0, salBank === 'dbs' ? inputs.monthlySalary : 0);
-    const dbsTotalTx =
-      dbsSal +
-      Math.max(0, inputs.monthlyCardSpend) +
-      Math.max(0, inputs.monthlyHomeLoan) +
-      Math.max(0, inputs.monthlyInsurance) +
-      Math.max(0, inputs.monthlyInvestments);
-    let dbsBonusRate = dbsCfg.baseRatePct;
-    let dbsBonusCap = 0;
-    if (dbsSal > 0 && dbsCatCount >= 1 && dbsTotalTx >= dbsCfg.minTotalTransactions) {
-      dbsBonusCap = dbsCatCount >= 2 ? dbsCfg.capTwoPlusCategories : dbsCfg.capOneCategory;
-      const catIdx = Math.min(3, dbsCatCount) - 1;
-      if (dbsTotalTx >= dbsCfg.highTotalTransactions) {
-        dbsBonusRate = dbsCfg.grid.high[catIdx];
-      } else if (dbsTotalTx >= dbsCfg.midTotalTransactions) {
-        dbsBonusRate = dbsCfg.grid.mid[catIdx];
-      } else {
-        dbsBonusRate = dbsCfg.grid.low[catIdx];
-      }
-    }
+      // Precompute OCBC parameters for this salary + card spend route
+      const ocbcSal = salBank === 'ocbc' ? inputs.monthlySalary : 0;
+      const ocbcHasSalary = ocbcSal >= ocbcCfg.minSalary;
+      const ocbcHasSpend = ocbcSpend >= ocbcCfg.minSpend;
+      const ocbcBaseT1Rate =
+        ocbcCfg.baseRatePct +
+        (ocbcHasSalary ? ocbcCfg.rates.salary[0] : 0) +
+        (ocbcHasSave ? ocbcCfg.rates.save[0] : 0) +
+        (ocbcHasSpend ? ocbcCfg.rates.spend[0] : 0) +
+        (ocbcHasInsure ? ocbcCfg.rates.insure[0] : 0) +
+        (ocbcHasInvest ? ocbcCfg.rates.invest[0] : 0);
+      const ocbcBaseT2Rate =
+        ocbcCfg.baseRatePct +
+        (ocbcHasSalary ? ocbcCfg.rates.salary[1] : 0) +
+        (ocbcHasSave ? ocbcCfg.rates.save[1] : 0) +
+        (ocbcHasSpend ? ocbcCfg.rates.spend[1] : 0) +
+        (ocbcHasInsure ? ocbcCfg.rates.insure[1] : 0) +
+        (ocbcHasInvest ? ocbcCfg.rates.invest[1] : 0);
 
-    // Precompute UOB parameters for this salary route
-    const uobSal = salBank === 'uob' ? inputs.monthlySalary : 0;
-    const uobHasSalary = uobSal >= uobCfg.minSalary;
-    let uobRates: [number, number, number, number] = [
-      uobCfg.baseRatePct,
-      uobCfg.baseRatePct,
-      uobCfg.baseRatePct,
-      uobCfg.baseRatePct,
-    ];
-    if (uobHasSpend) {
-      if (uobHasSalary) uobRates = uobCfg.routes.spendAndSalary;
-      else if (uobHasGiro) uobRates = uobCfg.routes.spendAndGiro;
-      else uobRates = uobCfg.routes.spendOnly;
-    }
-
-    const evalSplit = (ocbcBal: number, dbsBal: number, uobBal: number) => {
-      let oInt = 0;
-      if (ocbcBal > 0) {
-        const hasGrow = ocbcBal >= ocbcCfg.growMinBalance;
-        const r1 = ocbcBaseT1Rate + (hasGrow ? ocbcCfg.rates.grow[0] : 0);
-        const r2 = ocbcBaseT2Rate + (hasGrow ? ocbcCfg.rates.grow[1] : 0);
-        const b1 = ocbcBal < ocbcT1End ? ocbcBal : ocbcT1End;
-        const b2 =
-          ocbcBal > ocbcT1End
-            ? (ocbcBal < ocbcT2End ? ocbcBal : ocbcT2End) - ocbcT1End
-            : 0;
-        const b3 = ocbcBal > ocbcT2End ? ocbcBal - ocbcT2End : 0;
-        oInt = b1 * (r1 / 100) + b2 * (r2 / 100) + b3 * (ocbcCfg.baseRatePct / 100);
-      }
-
-      let dInt = 0;
-      if (dbsBal > 0) {
-        dInt =
-          (dbsBal < dbsBonusCap ? dbsBal : dbsBonusCap) * (dbsBonusRate / 100) +
-          (dbsBal > dbsBonusCap ? dbsBal - dbsBonusCap : 0) * (dbsCfg.baseRatePct / 100);
-        if (dbsIsYoungAdult && dbsHasCardCat) {
-          const yCap = dbsCfg.youngAdultCap;
-          const yInt =
-            (dbsBal < yCap ? dbsBal : yCap) * (dbsCfg.youngAdultRatePct / 100) +
-            (dbsBal > yCap ? dbsBal - yCap : 0) * (dbsCfg.baseRatePct / 100);
-          if (yInt > dInt) dInt = yInt;
+      // Precompute DBS parameters for this salary + card spend route
+      const dbsSal = Math.max(0, salBank === 'dbs' ? inputs.monthlySalary : 0);
+      const dbsHasCardCat = dbsSpend > 0;
+      const dbsCatCount =
+        (dbsHasCardCat ? 1 : 0) +
+        (inputs.monthlyHomeLoan > 0 ? 1 : 0) +
+        (inputs.monthlyInsurance > 0 ? 1 : 0) +
+        (inputs.monthlyInvestments > 0 ? 1 : 0);
+      const dbsTotalTx =
+        dbsSal +
+        dbsSpend +
+        Math.max(0, inputs.monthlyHomeLoan) +
+        Math.max(0, inputs.monthlyInsurance) +
+        Math.max(0, inputs.monthlyInvestments);
+      let dbsBonusRate = dbsCfg.baseRatePct;
+      let dbsBonusCap = 0;
+      if (dbsSal > 0 && dbsCatCount >= 1 && dbsTotalTx >= dbsCfg.minTotalTransactions) {
+        dbsBonusCap = dbsCatCount >= 2 ? dbsCfg.capTwoPlusCategories : dbsCfg.capOneCategory;
+        const catIdx = Math.min(3, dbsCatCount) - 1;
+        if (dbsTotalTx >= dbsCfg.highTotalTransactions) {
+          dbsBonusRate = dbsCfg.grid.high[catIdx];
+        } else if (dbsTotalTx >= dbsCfg.midTotalTransactions) {
+          dbsBonusRate = dbsCfg.grid.mid[catIdx];
+        } else {
+          dbsBonusRate = dbsCfg.grid.low[catIdx];
         }
       }
 
-      let uInt = 0;
-      if (uobBal > 0) {
-        const b1 = uobBal < uobT1End ? uobBal : uobT1End;
-        const b2 =
-          uobBal > uobT1End ? (uobBal < uobT2End ? uobBal : uobT2End) - uobT1End : 0;
-        const b3 =
-          uobBal > uobT2End ? (uobBal < uobT3End ? uobBal : uobT3End) - uobT2End : 0;
-        const b4 = uobBal > uobT3End ? uobBal - uobT3End : 0;
-        uInt =
-          b1 * (uobRates[0] / 100) +
-          b2 * (uobRates[1] / 100) +
-          b3 * (uobRates[2] / 100) +
-          b4 * (uobRates[3] / 100);
-        if (uobBal < uobCfg.fallBelowThreshold && inputs.age >= 26) {
-          uInt = Math.max(0, uInt - uobCfg.fallBelowFeeMonthly * 12);
+      // Precompute UOB parameters for this salary + card spend route
+      const uobSal = salBank === 'uob' ? inputs.monthlySalary : 0;
+      const uobHasSalary = uobSal >= uobCfg.minSalary;
+      const uobHasSpend = uobSpend >= uobCfg.minSpend;
+      let uobRates: [number, number, number, number] = [
+        uobCfg.baseRatePct,
+        uobCfg.baseRatePct,
+        uobCfg.baseRatePct,
+        uobCfg.baseRatePct,
+      ];
+      if (uobHasSpend) {
+        if (uobHasSalary) uobRates = uobCfg.routes.spendAndSalary;
+        else if (uobHasGiro) uobRates = uobCfg.routes.spendAndGiro;
+        else uobRates = uobCfg.routes.spendOnly;
+      }
+
+      const evalSplit = (ocbcBal: number, dbsBal: number, uobBal: number) => {
+        let oInt = 0;
+        if (ocbcBal > 0) {
+          const hasGrow = ocbcBal >= ocbcCfg.growMinBalance;
+          const r1 = ocbcBaseT1Rate + (hasGrow ? ocbcCfg.rates.grow[0] : 0);
+          const r2 = ocbcBaseT2Rate + (hasGrow ? ocbcCfg.rates.grow[1] : 0);
+          const b1 = ocbcBal < ocbcT1End ? ocbcBal : ocbcT1End;
+          const b2 =
+            ocbcBal > ocbcT1End
+              ? (ocbcBal < ocbcT2End ? ocbcBal : ocbcT2End) - ocbcT1End
+              : 0;
+          const b3 = ocbcBal > ocbcT2End ? ocbcBal - ocbcT2End : 0;
+          oInt = b1 * (r1 / 100) + b2 * (r2 / 100) + b3 * (ocbcCfg.baseRatePct / 100);
+        }
+
+        let dInt = 0;
+        if (dbsBal > 0) {
+          dInt =
+            (dbsBal < dbsBonusCap ? dbsBal : dbsBonusCap) * (dbsBonusRate / 100) +
+            (dbsBal > dbsBonusCap ? dbsBal - dbsBonusCap : 0) * (dbsCfg.baseRatePct / 100);
+          if (dbsIsYoungAdult && dbsHasCardCat) {
+            const yCap = dbsCfg.youngAdultCap;
+            const yInt =
+              (dbsBal < yCap ? dbsBal : yCap) * (dbsCfg.youngAdultRatePct / 100) +
+              (dbsBal > yCap ? dbsBal - yCap : 0) * (dbsCfg.baseRatePct / 100);
+            if (yInt > dInt) dInt = yInt;
+          }
+        }
+
+        let uInt = 0;
+        if (uobBal > 0) {
+          const b1 = uobBal < uobT1End ? uobBal : uobT1End;
+          const b2 =
+            uobBal > uobT1End ? (uobBal < uobT2End ? uobBal : uobT2End) - uobT1End : 0;
+          const b3 =
+            uobBal > uobT2End ? (uobBal < uobT3End ? uobBal : uobT3End) - uobT2End : 0;
+          const b4 = uobBal > uobT3End ? uobBal - uobT3End : 0;
+          uInt =
+            b1 * (uobRates[0] / 100) +
+            b2 * (uobRates[1] / 100) +
+            b3 * (uobRates[2] / 100) +
+            b4 * (uobRates[3] / 100);
+          if (uobBal < uobCfg.fallBelowThreshold && inputs.age >= 26) {
+            uInt = Math.max(0, uInt - uobCfg.fallBelowFeeMonthly * 12);
+          }
+        }
+
+        const sum = oInt + dInt + uInt;
+        if (sum > bestTotal + 0.01) {
+          bestTotal = sum;
+          bestConfig = {
+            ocbcBalance: ocbcBal,
+            dbsBalance: dbsBal,
+            uobBalance: uobBal,
+            salaryBank: salBank,
+            ocbcSpend,
+            dbsSpend,
+            uobSpend,
+          };
+        }
+      };
+
+      for (let ocbcBal = 0; ocbcBal <= totalBalance; ocbcBal += step) {
+        for (let dbsBal = 0; dbsBal <= totalBalance - ocbcBal; dbsBal += step) {
+          evalSplit(ocbcBal, dbsBal, totalBalance - ocbcBal - dbsBal);
         }
       }
 
-      const sum = oInt + dInt + uInt;
-      if (sum > bestTotal + 0.01) {
-        bestTotal = sum;
-        bestConfig = { ocbcBalance: ocbcBal, dbsBalance: dbsBal, uobBalance: uobBal, salaryBank: salBank };
-      }
-    };
-
-    for (let ocbcBal = 0; ocbcBal <= totalBalance; ocbcBal += step) {
-      for (let dbsBal = 0; dbsBal <= totalBalance - ocbcBal; dbsBal += step) {
-        evalSplit(ocbcBal, dbsBal, totalBalance - ocbcBal - dbsBal);
-      }
-    }
-
-    for (const b1 of boundaries) {
-      for (const b2 of boundaries) {
-        if (b1 + b2 <= totalBalance) {
-          evalSplit(b1, b2, totalBalance - b1 - b2);
-          evalSplit(b1, totalBalance - b1 - b2, b2);
-          evalSplit(totalBalance - b1 - b2, b1, b2);
+      for (const b1 of boundaries) {
+        for (const b2 of boundaries) {
+          if (b1 + b2 <= totalBalance) {
+            evalSplit(b1, b2, totalBalance - b1 - b2);
+            evalSplit(b1, totalBalance - b1 - b2, b2);
+            evalSplit(totalBalance - b1 - b2, b1, b2);
+          }
         }
       }
     }
@@ -1125,6 +1177,8 @@ export function calculateOptimalSplit(
   }
 
   const allocations: SplitAllocation['allocations'] = [];
+  const formatSpendTag = (allocatedSpend: number) =>
+    totalCardSpend > 0 ? ` · ${formatCurrencySGD(allocatedSpend)} Card Spend` : '';
 
   if (bestConfig.ocbcBalance > 0) {
     const receivesSalary = bestConfig.salaryBank === 'ocbc' && inputs.monthlySalary > 0;
@@ -1134,6 +1188,7 @@ export function calculateOptimalSplit(
         monthlyAverageBalance: bestConfig.ocbcBalance,
         previousMonthBalance: bestConfig.ocbcBalance - mabDelta,
         monthlySalary: receivesSalary ? inputs.monthlySalary : 0,
+        monthlyCardSpend: bestConfig.ocbcSpend,
       },
       config
     );
@@ -1144,7 +1199,7 @@ export function calculateOptimalSplit(
       balance: bestConfig.ocbcBalance,
       annualInterest: res.annualInterest,
       effectiveRatePct: res.effectiveRatePct,
-      routeNote: `${receivesSalary ? 'Salary Credit' : 'No Salary Credit'} · ${res.activeRouteSummary}`,
+      routeNote: `${receivesSalary ? 'Salary Credit' : 'No Salary Credit'}${formatSpendTag(bestConfig.ocbcSpend)} · ${res.activeRouteSummary}`,
       accentColor: res.accentColor,
     });
   }
@@ -1156,6 +1211,7 @@ export function calculateOptimalSplit(
         ...inputs,
         monthlyAverageBalance: bestConfig.dbsBalance,
         monthlySalary: receivesSalary ? inputs.monthlySalary : 0,
+        monthlyCardSpend: bestConfig.dbsSpend,
       },
       config
     );
@@ -1166,7 +1222,7 @@ export function calculateOptimalSplit(
       balance: bestConfig.dbsBalance,
       annualInterest: res.annualInterest,
       effectiveRatePct: res.effectiveRatePct,
-      routeNote: `${receivesSalary ? 'Salary Credit' : 'No Salary Credit'} · ${res.activeRouteSummary}`,
+      routeNote: `${receivesSalary ? 'Salary Credit' : 'No Salary Credit'}${formatSpendTag(bestConfig.dbsSpend)} · ${res.activeRouteSummary}`,
       accentColor: res.accentColor,
     });
   }
@@ -1178,6 +1234,7 @@ export function calculateOptimalSplit(
         ...inputs,
         monthlyAverageBalance: bestConfig.uobBalance,
         monthlySalary: receivesSalary ? inputs.monthlySalary : 0,
+        monthlyCardSpend: bestConfig.uobSpend,
       },
       config
     );
@@ -1191,7 +1248,7 @@ export function calculateOptimalSplit(
         bestConfig.uobBalance > 0
           ? (res.netAnnualInterest / bestConfig.uobBalance) * 100
           : 0,
-      routeNote: `${receivesSalary ? 'Salary Credit' : 'No Salary Credit'} · ${res.activeRouteSummary}`,
+      routeNote: `${receivesSalary ? 'Salary Credit' : 'No Salary Credit'}${formatSpendTag(bestConfig.uobSpend)} · ${res.activeRouteSummary}`,
       accentColor: res.accentColor,
     });
   }
@@ -1199,7 +1256,10 @@ export function calculateOptimalSplit(
   allocations.sort((a, b) => b.balance - a.balance);
 
   return {
-    ...bestConfig,
+    ocbcBalance: bestConfig.ocbcBalance,
+    dbsBalance: bestConfig.dbsBalance,
+    uobBalance: bestConfig.uobBalance,
+    salaryBank: bestConfig.salaryBank,
     totalAnnualInterest: bestTotal,
     totalEffectiveRatePct: (bestTotal / totalBalance) * 100,
     upliftVsBestSingle: Math.max(0, bestTotal - bestSingle.annualInterest),

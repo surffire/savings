@@ -123,9 +123,6 @@ export function BalanceCurveChart({ inputs, rateConfig }: BalanceCurveChartProps
           <h2 className="font-display text-lg font-bold text-slate-900">
             Yield Curve Across Account Balances
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Compare how bonus caps (DBS $50k/$100k, OCBC $100k + $250k Grow, UOB $150k) affect your return from $10k to $300k
-          </p>
         </div>
 
         <div
